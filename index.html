@@ -531,12 +531,65 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--lcd); outli
     b.addEventListener("click", () => { state.settings[key] = !state.settings[key]; b.setAttribute("aria-checked", String(state.settings[key])); persist(); render(); after && after(); });
     return el("div", { class: "setting" }, el("div", { class: "txt" }, el("span", {}, label), el("small", {}, hint)), b);
   }
+  /* ---------- export / import ---------- */
+  function backupFile() {
+    const d = new Date(), pad = (n) => String(n).padStart(2, "0");
+    const name = "tasbih-sauvegarde-" + d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + ".json";
+    const data = JSON.stringify({ app: "tasbih-compteur", exportedAt: d.toISOString(), state }, null, 2);
+    return new File([data], name, { type: "application/json" });
+  }
+  async function exportShare() {
+    const f = backupFile();
+    try {
+      if (navigator.canShare && navigator.canShare({ files: [f] })) {
+        await navigator.share({ files: [f], title: "Sauvegarde Tasbih" });
+        toast("Sauvegarde partagée"); return;
+      }
+    } catch (e) { if (e && e.name === "AbortError") return; }
+    exportDownload();
+  }
+  function exportDownload() {
+    const f = backupFile(), url = URL.createObjectURL(f);
+    const a = el("a", { href: url, download: f.name }); document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    toast("Fichier enregistré dans Téléchargements");
+  }
+  function backupBlock() {
+    const n = state.order.filter((id) => state.zikirs[id]).length;
+    const box = el("div", { class: "field" });
+    const file = el("input", { id: "importFile", type: "file", accept: ".json,application/json", hidden: "" });
+    const msg = el("p", { class: "note" });
+    const actions = el("div", { class: "btnrow" },
+      el("button", { class: "secondary", onclick: exportDownload }, "Exporter (fichier)"),
+      el("button", { class: "secondary", onclick: exportShare }, "Envoyer (Drive, WhatsApp…)"),
+      el("button", { class: "secondary", onclick: () => file.click() }, "Importer une sauvegarde"));
+    file.addEventListener("change", async () => {
+      const f = file.files && file.files[0]; file.value = "";
+      if (!f) return;
+      let imported = null;
+      try { const d = JSON.parse(await f.text()); imported = d && d.state ? d.state : d; } catch (e) {}
+      if (!valid(imported)) { msg.replaceChildren("Ce fichier n'est pas une sauvegarde Tasbih. Choisis un fichier « tasbih-sauvegarde-….json »."); return; }
+      const count = imported.order.filter((id) => imported.zikirs[id]).length;
+      msg.replaceChildren(
+        el("span", {}, "Remplacer tes " + n + " zikirs actuels par les " + count + " zikirs de ce fichier ? "),
+        el("span", { class: "btnrow" },
+          el("button", { class: "secondary", onclick: () => { msg.replaceChildren(); } }, "Annuler"),
+          el("button", { class: "primary", onclick: () => {
+            imported.presets = 2; state = imported; persist(); render(); closeSheet();
+            toast(count + " zikirs importés");
+          } }, "Remplacer")));
+    });
+    box.append(el("span", { class: "label" }, "Sauvegarde de mes zikirs (" + n + ")"), actions, file, msg);
+    return box;
+  }
+
   $("btnSettings").addEventListener("click", () => {
     openSheet("Réglages", [
       sw("sVib", "Vibration", "Petite vibration à chaque appui", "vibrate"),
       sw("sSound", "Son « clic »", "Un petit clic à chaque appui", "sound", () => click(false)),
       sw("sAwake", "Garder l'écran allumé", "Pendant que tu comptes", "keepAwake", () => { if (!state.settings.keepAwake && wake) { wake.release(); wake = null; } }),
       el("p", { class: "note" }, el("b", {}, "Sauvegarde : "), syncLabel + "."),
+      backupBlock(),
       el("p", { class: "note" }, el("b", {}, "Installer sur le téléphone : "),
         "Android (Chrome) : menu ⋮ puis « Ajouter à l'écran d'accueil ». iPhone (Safari) : bouton Partager puis « Sur l'écran d'accueil »."),
       el("p", { class: "note" }, el("b", {}, "Astuce : "), "sur ordinateur, la barre d'espace compte aussi."),
