@@ -532,21 +532,20 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--lcd); outli
     return el("div", { class: "setting" }, el("div", { class: "txt" }, el("span", {}, label), el("small", {}, hint)), b);
   }
   /* ---------- export / import ---------- */
-  function backupFile() {
+  function backupFile(asText) {
     const d = new Date(), pad = (n) => String(n).padStart(2, "0");
-    const name = "tasbih-sauvegarde-" + d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + ".json";
+    const name = "tasbih-sauvegarde-" + d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + (asText ? ".txt" : ".json");
     const data = JSON.stringify({ app: "tasbih-compteur", exportedAt: d.toISOString(), state }, null, 2);
-    return new File([data], name, { type: "application/json" });
+    return new File([data], name, { type: asText ? "text/plain" : "application/json" });
   }
   async function exportShare() {
-    const f = backupFile();
-    try {
-      if (navigator.canShare && navigator.canShare({ files: [f] })) {
-        await navigator.share({ files: [f], title: "Sauvegarde Tasbih" });
-        toast("Sauvegarde partagée"); return;
-      }
-    } catch (e) { if (e && e.name === "AbortError") return; }
-    exportDownload();
+    // Android n'accepte de partager que certains types de fichiers : le .txt en fait partie, pas le .json.
+    const f = backupFile(true);
+    if (!(navigator.canShare && navigator.canShare({ files: [f] }))) {
+      toast("Le partage n'est pas possible ici : utilise « Exporter (fichier) »"); return;
+    }
+    try { await navigator.share({ files: [f], title: "Sauvegarde Tasbih" }); toast("Sauvegarde envoyée"); }
+    catch (e) { if (!e || e.name !== "AbortError") toast("Le partage a échoué : utilise « Exporter (fichier) »"); }
   }
   function exportDownload() {
     const f = backupFile(), url = URL.createObjectURL(f);
@@ -557,7 +556,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--lcd); outli
   function backupBlock() {
     const n = state.order.filter((id) => state.zikirs[id]).length;
     const box = el("div", { class: "field" });
-    const file = el("input", { id: "importFile", type: "file", accept: ".json,application/json", hidden: "" });
+    const file = el("input", { id: "importFile", type: "file", accept: ".json,.txt,application/json,text/plain", hidden: "" });
     const msg = el("p", { class: "note" });
     const actions = el("div", { class: "btnrow" },
       el("button", { class: "secondary", onclick: exportDownload }, "Exporter (fichier)"),
@@ -568,7 +567,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--lcd); outli
       if (!f) return;
       let imported = null;
       try { const d = JSON.parse(await f.text()); imported = d && d.state ? d.state : d; } catch (e) {}
-      if (!valid(imported)) { msg.replaceChildren("Ce fichier n'est pas une sauvegarde Tasbih. Choisis un fichier « tasbih-sauvegarde-….json »."); return; }
+      if (!valid(imported)) { msg.replaceChildren("Ce fichier n'est pas une sauvegarde Tasbih. Choisis un fichier « tasbih-sauvegarde-… » (.json ou .txt)."); return; }
       const count = imported.order.filter((id) => imported.zikirs[id]).length;
       msg.replaceChildren(
         el("span", {}, "Remplacer tes " + n + " zikirs actuels par les " + count + " zikirs de ce fichier ? "),
