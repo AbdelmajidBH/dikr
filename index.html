@@ -77,6 +77,7 @@ html[lang="ar"] .item .count { text-align: left; }
 .lang-switch button { border: 0; background: transparent; border-radius: 9px; padding: 10px; font-size: 16px; }
 .lang-switch button[aria-pressed="true"] { background: var(--lcd); color: var(--lcd-ink); font-weight: 700; }
 .lang-switch .ar-opt { font-family: var(--ui-ar); }
+.lang-switch.three { grid-template-columns: repeat(3, 1fr); }
 .device { direction: ltr; position: relative; width: min(84vw, 360px); aspect-ratio: 400 / 500; max-width: 100%; }
 .device > svg.body { position: absolute; inset: 0; width: 100%; height: 100%; }
 .brand {
@@ -260,7 +261,7 @@ html[lang="ar"] .item .count { text-align: left; }
       current: "En cours : {n}", emptyList: "Aucun zikr pour l'instant. Appuie sur « + Ajouter un zikr ».", delQ: "Supprimer ?", cancel: "Annuler", del: "Supprimer",
       inProgress: "En cours", resume: "Reprendre", addZikr: "+ Ajouter un zikr", toFree: "Passer au compteur libre", freeRunning: "Compteur libre en cours ({n})",
       customPh: "Autre objectif", targetNote: "À chaque multiple de l'objectif, le téléphone vibre fort et l'écran clignote.", customLabel: "Objectif personnalisé", validate: "Valider",
-      vibOn: "Vibration activée", vibOff: "Vibration désactivée", vibHint: "Petite vibration à chaque appui", sound: "Son « clic »", soundHint: "Un petit clic à chaque appui",
+      vibOn: "Vibration activée", vibOff: "Vibration désactivée", vibHint: "À chaque appui", vibLevel: "Force de la vibration", vibLight: "Légère", vibMedium: "Moyenne", vibStrong: "Forte", sound: "Son « clic »", soundHint: "Un petit clic à chaque appui",
       awake: "Garder l'écran allumé", awakeHint: "Pendant que tu comptes", saveLabel: "Sauvegarde : ", syncLocal: "Enregistré sur cet appareil", syncClaude: "Synchronisé avec ton compte Claude",
       installLabel: "Installer sur le téléphone : ", installTxt: "Android (Chrome) : menu ⋮ puis « Ajouter à l'écran d'accueil ». iPhone (Safari) : bouton Partager puis « Sur l'écran d'accueil ».",
       tipLabel: "Astuce : ", tipTxt: "sur ordinateur, la barre d'espace compte aussi.",
@@ -282,7 +283,7 @@ html[lang="ar"] .item .count { text-align: left; }
       current: "الذكر الحالي: {n}", emptyList: "لا توجد أذكار بعد. اضغط على «+ إضافة ذكر».", delQ: "حذف؟", cancel: "إلغاء", del: "حذف",
       inProgress: "جارٍ", resume: "متابعة", addZikr: "+ إضافة ذكر", toFree: "الانتقال إلى العداد الحر", freeRunning: "العداد الحر جارٍ ({n})",
       customPh: "هدف آخر", targetNote: "عند كل بلوغ للهدف، يهتز الهاتف بقوة وتومض الشاشة.", customLabel: "هدف مخصص", validate: "تأكيد",
-      vibOn: "تم تفعيل الاهتزاز", vibOff: "تم إيقاف الاهتزاز", vibHint: "اهتزاز خفيف مع كل ضغطة", sound: "صوت «نقرة»", soundHint: "نقرة خفيفة مع كل ضغطة",
+      vibOn: "تم تفعيل الاهتزاز", vibOff: "تم إيقاف الاهتزاز", vibHint: "مع كل ضغطة", vibLevel: "قوة الاهتزاز", vibLight: "خفيفة", vibMedium: "متوسطة", vibStrong: "قوية", sound: "صوت «نقرة»", soundHint: "نقرة خفيفة مع كل ضغطة",
       awake: "إبقاء الشاشة مضاءة", awakeHint: "أثناء العد", saveLabel: "الحفظ: ", syncLocal: "محفوظ على هذا الجهاز", syncClaude: "متزامن مع حسابك في Claude",
       installLabel: "التثبيت على الهاتف: ", installTxt: "أندرويد (Chrome): القائمة ⋮ ثم «إضافة إلى الشاشة الرئيسية». آيفون (Safari): زر المشاركة ثم «إضافة إلى الشاشة الرئيسية».",
       tipLabel: "نصيحة: ", tipTxt: "على الكمبيوتر، زر المسافة يعدّ أيضًا.",
@@ -372,6 +373,13 @@ html[lang="ar"] .item .count { text-align: left; }
   const cur = () => (state.activeId && state.zikirs[state.activeId]) || state.free;
   const isAr = (t) => /[؀-ۿ]/.test(t);
   const fmt = (n) => n.toLocaleString(lang() === "ar" ? "ar-u-nu-latn" : "fr-FR");
+  // L'API du navigateur ne règle pas l'intensité : on joue sur la durée de chaque vibration.
+  const VIB = {
+    1: { tap: 25, target: [120, 80, 120, 80, 250], soft: 15 },
+    2: { tap: 50, target: [200, 100, 200, 100, 400], soft: 30 },
+    3: { tap: 90, target: [300, 120, 300, 120, 600], soft: 50 },
+  };
+  const vib = () => VIB[state.settings.vibLevel] || VIB[3];
   function vibrate(p) { if (!state.settings.vibrate) return; try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} }
   let actx = null;
   function click(strong) {
@@ -441,10 +449,10 @@ html[lang="ar"] .item .count { text-align: left; }
   function count() {
     const c = cur(); c.count++; c.total = (c.total || 0) + 1; c.updatedAt = now();
     if (c.target && c.count % c.target === 0) {
-      vibrate([90, 60, 90, 60, 220]); click(true);
+      vibrate(vib().target); click(true);
       const l = $("lcd"); l.classList.remove("flash"); void l.offsetWidth; l.classList.add("flash");
       toast(t("reached", { n: c.count }));
-    } else { vibrate(18); click(false); }
+    } else { vibrate(vib().tap); click(false); }
     render(); persist(); keepAwake();
   }
   const bc = $("btnCount");
@@ -459,11 +467,11 @@ html[lang="ar"] .item .count { text-align: left; }
   });
 
   /* ---------- reset ---------- */
-  $("btnReset").addEventListener("click", () => { $("confirmReset").hidden = !$("confirmReset").hidden; vibrate(10); });
+  $("btnReset").addEventListener("click", () => { $("confirmReset").hidden = !$("confirmReset").hidden; vibrate(vib().soft); });
   $("resetNo").addEventListener("click", () => { $("confirmReset").hidden = true; });
   $("resetYes").addEventListener("click", () => {
     const c = cur(); c.count = 0; c.updatedAt = now(); $("confirmReset").hidden = true;
-    vibrate(40); render(); persist(); toast(t("resetDone"));
+    vibrate(vib().tap); render(); persist(); toast(t("resetDone"));
   });
 
   /* ---------- sheets ---------- */
@@ -583,7 +591,7 @@ html[lang="ar"] .item .count { text-align: left; }
   // Vibration toggle
   $("btnVibrate").addEventListener("click", () => {
     state.settings.vibrate = !state.settings.vibrate; persist(); render();
-    if (state.settings.vibrate) vibrate(60);
+    if (state.settings.vibrate) vibrate(vib().tap);
     toast(state.settings.vibrate ? t("vibOn") : t("vibOff"));
   });
 
@@ -647,6 +655,17 @@ html[lang="ar"] .item .count { text-align: left; }
     return box;
   }
 
+  function vibLevelBlock() {
+    const wrap = el("div", { class: "lang-switch three", role: "group", "aria-label": t("vibLevel") });
+    const draw = () => wrap.replaceChildren(...[[1, "vibLight"], [2, "vibMedium"], [3, "vibStrong"]].map(([lv, k]) =>
+      el("button", { "aria-pressed": String((state.settings.vibLevel || 3) === lv), onclick: () => {
+        state.settings.vibLevel = lv; persist(); draw();
+        try { navigator.vibrate && navigator.vibrate(VIB[lv].tap); } catch (e) {}
+      } }, t(k))));
+    draw();
+    return el("div", { class: "field" }, el("span", { class: "label" }, t("vibLevel")), wrap);
+  }
+
   function langBlock() {
     const mk = (code, label, cls) => el("button", { class: cls || "", "aria-pressed": String(lang() === code), onclick: () => {
       if (lang() === code) return;
@@ -660,6 +679,7 @@ html[lang="ar"] .item .count { text-align: left; }
     openSheet(t("settings"), [
       langBlock(),
       sw("sVib", t("vibration"), t("vibHint"), "vibrate"),
+      vibLevelBlock(),
       sw("sSound", t("sound"), t("soundHint"), "sound", () => click(false)),
       sw("sAwake", t("awake"), t("awakeHint"), "keepAwake", () => { if (!state.settings.keepAwake && wake) { wake.release(); wake = null; } }),
       el("p", { class: "note" }, el("b", {}, t("saveLabel")), t(syncLabel) + "."),
