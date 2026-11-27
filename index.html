@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Noto+Naskh+Arabic:wght@500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Noto+Naskh+Arabic:wght@500;700&family=Tajawal:wght@400;500;700&display=swap">
 <style>
 /* Layout: one-screen app. Top toolbar of 4 round buttons, the finger-counter device centered, two action buttons at the bottom. Deliberately dark, like the physical counter. */
 :root {
@@ -27,6 +27,7 @@
   --danger: #ff6b5e;
   --font: "Roboto", system-ui, -apple-system, "Segoe UI", sans-serif;
   --arabic: "Noto Naskh Arabic", "Geeza Pro", "Arial", serif;
+  --ui-ar: "Tajawal", "Noto Naskh Arabic", "Geeza Pro", system-ui, sans-serif;
   color-scheme: dark;
 }
 html, body { height: 100%; }
@@ -68,7 +69,15 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--lcd); outli
 .bubble.ar { font-family: var(--arabic); font-size: 26px; font-weight: 700; }
 .bubble.empty { color: var(--muted); font-size: 17px; font-weight: 400; }
 
-.device { position: relative; width: min(84vw, 360px); aspect-ratio: 400 / 500; max-width: 100%; }
+html[lang="ar"] body, html[lang="ar"] button, html[lang="ar"] input { font-family: var(--ui-ar); }
+html[lang="ar"] .action, html[lang="ar"] .field label, html[lang="ar"] .label { text-transform: none; letter-spacing: 0; }
+html[lang="ar"] .brand { letter-spacing: 0; font-size: clamp(13px, 4vw, 17px); }
+html[lang="ar"] .item .count { text-align: left; }
+.lang-switch { display: grid; grid-template-columns: 1fr 1fr; background: var(--surface); border-radius: 12px; padding: 4px; gap: 4px; }
+.lang-switch button { border: 0; background: transparent; border-radius: 9px; padding: 10px; font-size: 16px; }
+.lang-switch button[aria-pressed="true"] { background: var(--lcd); color: var(--lcd-ink); font-weight: 700; }
+.lang-switch .ar-opt { font-family: var(--ui-ar); }
+.device { direction: ltr; position: relative; width: min(84vw, 360px); aspect-ratio: 400 / 500; max-width: 100%; }
 .device > svg.body { position: absolute; inset: 0; width: 100%; height: 100%; }
 .brand {
   position: absolute; top: 9.6%; left: 0; right: 0; text-align: center;
@@ -103,7 +112,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--lcd); outli
 .btn-count { left: 29.75%; top: 52.4%; width: 40.5%; aspect-ratio: 1; }
 .btn-reset { left: 68.25%; top: 44.4%; width: 11.5%; aspect-ratio: 1; }
 
-.confirm-reset {
+.confirm-reset { direction: inherit;
   position: absolute; right: -2%; top: 31%; z-index: 3; background: #fff; color: #222;
   border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 8px;
   box-shadow: 0 8px 24px rgba(0,0,0,.5); font-size: 15px; width: max-content; max-width: 70%;
@@ -165,7 +174,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--lcd); outli
 .item .ops { grid-column: 1 / -1; display: flex; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
 .item .ops button { border: 0; background: var(--surface-2); border-radius: 8px; padding: 8px 12px; font-size: 14px; }
 .item .ops button.go { background: var(--lcd); color: var(--lcd-ink); font-weight: 700; }
-.item .ops button.del { color: var(--danger); margin-left: auto; }
+.item .ops button.del { color: var(--danger); margin-inline-start: auto; }
 .empty-list { color: var(--muted); text-align: center; padding: 16px; }
 
 .setting { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 4px 0; }
@@ -191,10 +200,10 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--lcd); outli
 <body>
 <div class="app">
   <div class="toolbar">
-    <button class="tool" id="btnTarget" aria-label="Objectif"><svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6.2 6.6.7-4.9 4.5 1.4 6.6L12 17.2l-5.9 3.3 1.4-6.6L2.5 9.4l6.6-.7z"/></svg></button>
-    <button class="tool" id="btnVibrate" aria-label="Vibration"><svg viewBox="0 0 24 24"><path d="M8 3h8a1.5 1.5 0 0 1 1.5 1.5v15A1.5 1.5 0 0 1 16 21H8a1.5 1.5 0 0 1-1.5-1.5v-15A1.5 1.5 0 0 1 8 3zm.5 2v14h7V5zM3 8h1.8v8H3zm16.2 0H21v8h-1.8zM0 10h1.5v4H0zm22.5 0H24v4h-1.5z"/></svg></button>
-    <button class="tool" id="btnLight" aria-label="Couleur de l'écran"><svg viewBox="0 0 24 24"><path d="M12 1.5l3.1 3.1h4.3v4.3l3.1 3.1-3.1 3.1v4.3h-4.3L12 22.5l-3.1-3.1H4.6v-4.3L1.5 12l3.1-3.1V4.6h4.3zM12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"/></svg></button>
-    <button class="tool" id="btnSettings" aria-label="Réglages"><svg viewBox="0 0 24 24"><path d="M20.5 11H19V7a2 2 0 0 0-2-2h-4V3.5a2.5 2.5 0 0 0-5 0V5H4a2 2 0 0 0-2 2v3.8h1.5a2.7 2.7 0 0 1 0 5.4H2V20a2 2 0 0 0 2 2h3.8v-1.5a2.7 2.7 0 0 1 5.4 0V22H17a2 2 0 0 0 2-2v-4h1.5a2.5 2.5 0 0 0 0-5z"/></svg></button>
+    <button class="tool" id="btnTarget" data-i18n-aria="target"><svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6.2 6.6.7-4.9 4.5 1.4 6.6L12 17.2l-5.9 3.3 1.4-6.6L2.5 9.4l6.6-.7z"/></svg></button>
+    <button class="tool" id="btnVibrate" data-i18n-aria="vibration"><svg viewBox="0 0 24 24"><path d="M8 3h8a1.5 1.5 0 0 1 1.5 1.5v15A1.5 1.5 0 0 1 16 21H8a1.5 1.5 0 0 1-1.5-1.5v-15A1.5 1.5 0 0 1 8 3zm.5 2v14h7V5zM3 8h1.8v8H3zm16.2 0H21v8h-1.8zM0 10h1.5v4H0zm22.5 0H24v4h-1.5z"/></svg></button>
+    <button class="tool" id="btnLight" data-i18n-aria="light"><svg viewBox="0 0 24 24"><path d="M12 1.5l3.1 3.1h4.3v4.3l3.1 3.1-3.1 3.1v4.3h-4.3L12 22.5l-3.1-3.1H4.6v-4.3L1.5 12l3.1-3.1V4.6h4.3zM12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"/></svg></button>
+    <button class="tool" id="btnSettings" data-i18n-aria="settings"><svg viewBox="0 0 24 24"><path d="M20.5 11H19V7a2 2 0 0 0-2-2h-4V3.5a2.5 2.5 0 0 0-5 0V5H4a2 2 0 0 0-2 2v3.8h1.5a2.7 2.7 0 0 1 0 5.4H2V20a2 2 0 0 0 2 2h3.8v-1.5a2.7 2.7 0 0 1 5.4 0V22H17a2 2 0 0 0 2-2v-4h1.5a2.5 2.5 0 0 0 0-5z"/></svg></button>
   </div>
 
   <div class="stage">
@@ -209,21 +218,21 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--lcd); outli
         <path d="M200 4 C320 4 396 60 398 180 C399 240 378 268 372 320 C366 410 300 496 200 496 C100 496 34 410 28 320 C22 268 1 240 2 180 C4 60 80 4 200 4 Z" fill="#000"/>
         <path transform="translate(200 250) scale(.915 .925) translate(-200 -250)" d="M200 4 C320 4 396 60 398 180 C399 240 378 268 372 320 C366 410 300 496 200 496 C100 496 34 410 28 320 C22 268 1 240 2 180 C4 60 80 4 200 4 Z" fill="url(#face)"/>
       </svg>
-      <div class="brand">TASBIH COMPTEUR</div>
-      <div class="lcd" id="lcd" role="status" aria-live="polite"><span class="lcd-target" id="lcdTarget"></span></div>
-      <button class="metal btn-reset" id="btnReset" aria-label="Remettre à zéro"></button>
-      <button class="metal btn-count" id="btnCount" aria-label="Compter"></button>
+      <div class="brand" data-i18n="brand">TASBIH COMPTEUR</div>
+      <div class="lcd" id="lcd" role="status" aria-live="polite"><span class="lcd-target" id="lcdTarget" dir="ltr"></span></div>
+      <button class="metal btn-reset" id="btnReset" data-i18n-aria="reset"></button>
+      <button class="metal btn-count" id="btnCount" data-i18n-aria="countBtn"></button>
       <div class="confirm-reset" id="confirmReset" hidden>
-        <span>Remettre à zéro ?</span>
-        <div class="row"><button id="resetNo">Non</button><button class="yes" id="resetYes">Oui</button></div>
+        <span data-i18n="resetQ">Remettre à zéro ?</span>
+        <div class="row"><button id="resetNo" data-i18n="no">Non</button><button class="yes" id="resetYes" data-i18n="yes">Oui</button></div>
       </div>
     </div>
     <div class="stats" id="stats"></div>
   </div>
 
   <div class="actions">
-    <button class="action" id="btnSave">Sauvegarder</button>
-    <button class="action" id="btnList">Mes zikirs</button>
+    <button class="action" id="btnSave" data-i18n="save">Sauvegarder</button>
+    <button class="action" id="btnList" data-i18n="list">Mes zikirs</button>
   </div>
 </div>
 
@@ -238,6 +247,60 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--lcd); outli
   const TARGETS = [0, 33, 34, 99, 100, 1000];
   const BACKLIGHTS = [["#00c853", "#04140a"], ["#29b6f6", "#03121c"], ["#ffb300", "#1c1200"], ["#e0e0e0", "#111"], ["#ff5c8a", "#1f0710"]];
   const $ = (id) => document.getElementById(id);
+  const I18N = {
+    fr: {
+      title: "Tasbih Compteur", brand: "TASBIH COMPTEUR", save: "Sauvegarder", list: "Mes zikirs", target: "Objectif", vibration: "Vibration",
+      light: "Couleur de l'écran", settings: "Réglages", countBtn: "Compter", reset: "Remettre à zéro", resetQ: "Remettre à zéro ?", no: "Non", yes: "Oui",
+      lcd: "Compteur : {n}", free: "Compteur libre", stats1: "Objectif {t} · {d} tour terminé", statsN: "Objectif {t} · {d} tours terminés", total: "Total {n}",
+      reached: "Objectif atteint : {n}", resetDone: "Compteur remis à zéro", close: "Fermer", none: "Aucun", nameNeeded: "Donne un nom à ton zikr",
+      saved: "Sauvegardé : {n}", saveZikrTitle: "Sauvegarder le zikr", saveCounterTitle: "Sauvegarder ce compteur", zikrName: "Nom du zikr", example: "ex.",
+      noteLinked: "Ce zikr est déjà sauvegardé : chaque appui met à jour son compteur et son total.",
+      noteNew: "Le compte actuel ({n}) sera enregistré sous ce nom, puis chaque appui le mettra à jour.",
+      saveAsNew: "Enregistrer comme nouveau", saveBtn: "Enregistrer", newPh: "Écris ton zikr ou choisis-en un", newTitle: "Nouveau zikr", addStart: "Ajouter et commencer",
+      current: "En cours : {n}", emptyList: "Aucun zikr pour l'instant. Appuie sur « + Ajouter un zikr ».", delQ: "Supprimer ?", cancel: "Annuler", del: "Supprimer",
+      inProgress: "En cours", resume: "Reprendre", addZikr: "+ Ajouter un zikr", toFree: "Passer au compteur libre", freeRunning: "Compteur libre en cours ({n})",
+      customPh: "Autre objectif", targetNote: "À chaque multiple de l'objectif, le téléphone vibre fort et l'écran clignote.", customLabel: "Objectif personnalisé", validate: "Valider",
+      vibOn: "Vibration activée", vibOff: "Vibration désactivée", vibHint: "Petite vibration à chaque appui", sound: "Son « clic »", soundHint: "Un petit clic à chaque appui",
+      awake: "Garder l'écran allumé", awakeHint: "Pendant que tu comptes", saveLabel: "Sauvegarde : ", syncLocal: "Enregistré sur cet appareil", syncClaude: "Synchronisé avec ton compte Claude",
+      installLabel: "Installer sur le téléphone : ", installTxt: "Android (Chrome) : menu ⋮ puis « Ajouter à l'écran d'accueil ». iPhone (Safari) : bouton Partager puis « Sur l'écran d'accueil ».",
+      tipLabel: "Astuce : ", tipTxt: "sur ordinateur, la barre d'espace compte aussi.",
+      shareNA: "Le partage n'est pas possible ici : utilise « Exporter (fichier) »", shareSent: "Sauvegarde envoyée", shareFail: "Le partage a échoué : utilise « Exporter (fichier) »",
+      shareTitle: "Sauvegarde Tasbih", downloaded: "Fichier enregistré dans Téléchargements", exportBtn: "Exporter (fichier)", sendBtn: "Envoyer (Drive, WhatsApp…)", importBtn: "Importer une sauvegarde",
+      badFile: "Ce fichier n'est pas une sauvegarde Tasbih. Choisis un fichier « tasbih-sauvegarde-… » (.json ou .txt).",
+      replaceQ: "Remplacer tes {n} zikirs actuels par les {m} zikirs de ce fichier ? ", replace: "Remplacer", imported: "{n} zikirs importés", backupLabel: "Sauvegarde de mes zikirs ({n})",
+      langLabel: "Langue · اللغة", metaTarget: "Objectif {t}", freeToast: "Compteur libre",
+    },
+    ar: {
+      title: "عداد التسبيح", brand: "عداد التسبيح", save: "حفظ", list: "أذكاري", target: "الهدف", vibration: "الاهتزاز",
+      light: "لون الشاشة", settings: "الإعدادات", countBtn: "عُدّ", reset: "تصفير", resetQ: "تصفير العداد؟", no: "لا", yes: "نعم",
+      lcd: "العداد: {n}", free: "عداد حر", stats1: "الهدف {t} · دورات مكتملة: {d}", statsN: "الهدف {t} · دورات مكتملة: {d}", total: "المجموع {n}",
+      reached: "تم بلوغ الهدف: {n}", resetDone: "تم تصفير العداد", close: "إغلاق", none: "بدون", nameNeeded: "اكتب اسم الذكر",
+      saved: "تم الحفظ: {n}", saveZikrTitle: "حفظ الذكر", saveCounterTitle: "حفظ هذا العداد", zikrName: "اسم الذكر", example: "مثال:",
+      noteLinked: "هذا الذكر محفوظ: كل ضغطة تُحدّث عدده ومجموعه.",
+      noteNew: "سيُحفظ العدد الحالي ({n}) بهذا الاسم، ثم تُحدّثه كل ضغطة.",
+      saveAsNew: "حفظ كذكر جديد", saveBtn: "حفظ", newPh: "اكتب الذكر أو اختر واحدًا", newTitle: "ذكر جديد", addStart: "إضافة والبدء",
+      current: "الذكر الحالي: {n}", emptyList: "لا توجد أذكار بعد. اضغط على «+ إضافة ذكر».", delQ: "حذف؟", cancel: "إلغاء", del: "حذف",
+      inProgress: "جارٍ", resume: "متابعة", addZikr: "+ إضافة ذكر", toFree: "الانتقال إلى العداد الحر", freeRunning: "العداد الحر جارٍ ({n})",
+      customPh: "هدف آخر", targetNote: "عند كل بلوغ للهدف، يهتز الهاتف بقوة وتومض الشاشة.", customLabel: "هدف مخصص", validate: "تأكيد",
+      vibOn: "تم تفعيل الاهتزاز", vibOff: "تم إيقاف الاهتزاز", vibHint: "اهتزاز خفيف مع كل ضغطة", sound: "صوت «نقرة»", soundHint: "نقرة خفيفة مع كل ضغطة",
+      awake: "إبقاء الشاشة مضاءة", awakeHint: "أثناء العد", saveLabel: "الحفظ: ", syncLocal: "محفوظ على هذا الجهاز", syncClaude: "متزامن مع حسابك في Claude",
+      installLabel: "التثبيت على الهاتف: ", installTxt: "أندرويد (Chrome): القائمة ⋮ ثم «إضافة إلى الشاشة الرئيسية». آيفون (Safari): زر المشاركة ثم «إضافة إلى الشاشة الرئيسية».",
+      tipLabel: "نصيحة: ", tipTxt: "على الكمبيوتر، زر المسافة يعدّ أيضًا.",
+      shareNA: "المشاركة غير متاحة هنا: استعمل «تصدير (ملف)»", shareSent: "تم إرسال النسخة الاحتياطية", shareFail: "فشلت المشاركة: استعمل «تصدير (ملف)»",
+      shareTitle: "نسخة احتياطية للتسبيح", downloaded: "تم حفظ الملف في التنزيلات", exportBtn: "تصدير (ملف)", sendBtn: "إرسال (Drive، واتساب…)", importBtn: "استيراد نسخة احتياطية",
+      badFile: "هذا الملف ليس نسخة احتياطية للتسبيح. اختر ملفًا باسم «tasbih-sauvegarde-…» (‎.json أو ‎.txt).",
+      replaceQ: "استبدال أذكارك الحالية ({n}) بأذكار هذا الملف ({m})؟ ", replace: "استبدال", imported: "تم استيراد {n} من الأذكار", backupLabel: "نسخ احتياطي لأذكاري ({n})",
+      langLabel: "اللغة · Langue", metaTarget: "الهدف {t}", freeToast: "عداد حر",
+    },
+  };
+  const lang = () => (state && state.settings && state.settings.lang) || "fr";
+  const t = (k, v) => { let x = (I18N[lang()] || I18N.fr)[k] || I18N.fr[k] || k; for (const n in v || {}) x = x.split("{" + n + "}").join(v[n]); return x; };
+  function applyLang() {
+    const L = lang(), h = document.documentElement;
+    h.lang = L; h.dir = L === "ar" ? "rtl" : "ltr"; document.title = t("title");
+    document.querySelectorAll("[data-i18n]").forEach((e) => { e.textContent = t(e.dataset.i18n); });
+    document.querySelectorAll("[data-i18n-aria]").forEach((e) => { e.setAttribute("aria-label", t(e.dataset.i18nAria)); });
+  }
   const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
   const now = () => Date.now();
 
@@ -264,8 +327,10 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--lcd); outli
     try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
   }
 
+  if (!state.settings.lang) state.settings.lang = /^ar\b/i.test(navigator.language || "") ? "ar" : "fr";
+
   /* ---------- persistence: this device + the user's account (db) ---------- */
-  let remote = null, syncTimer = null, writing = Promise.resolve(), syncLabel = "Enregistré sur cet appareil";
+  let remote = null, syncTimer = null, writing = Promise.resolve(), syncLabel = "syncLocal";
   function persist() {
     state.updatedAt = now();
     try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
@@ -276,7 +341,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--lcd); outli
     if (!remote) return;
     const body = { json: JSON.stringify(state), updatedAt: state.updatedAt };
     writing = writing.then(() => remote.set(body)).catch((e) => {
-      if (e && (e.code === "invalid_argument" || e.code === "revoked" || e.code === "not_granted")) { remote = null; syncLabel = "Enregistré sur cet appareil"; }
+      if (e && (e.code === "invalid_argument" || e.code === "revoked" || e.code === "not_granted")) { remote = null; syncLabel = "syncLocal"; }
     });
   }
   async function connect() {
@@ -288,13 +353,13 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--lcd); outli
       if (!id) return;
       const ref = db.doc("data/users/" + id + "/tasbih");
       const snap = await ref.get();
-      remote = ref; syncLabel = "Synchronisé avec ton compte Claude";
+      remote = ref; syncLabel = "syncClaude";
       if (snap.exists) {
         const d = snap.data();
         let s = null; try { s = JSON.parse(d.json); } catch (e) {}
         if (valid(s) && (s.updatedAt || 0) > (state.updatedAt || 0)) {
           state = s; try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
-          render(); return;
+          applyLang(); render(); return;
         }
       }
       if (state.updatedAt) pushRemote();
@@ -306,7 +371,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--lcd); outli
   /* ---------- helpers ---------- */
   const cur = () => (state.activeId && state.zikirs[state.activeId]) || state.free;
   const isAr = (t) => /[؀-ۿ]/.test(t);
-  const fmt = (n) => n.toLocaleString("fr-FR");
+  const fmt = (n) => n.toLocaleString(lang() === "ar" ? "ar-u-nu-latn" : "fr-FR");
   function vibrate(p) { if (!state.settings.vibrate) return; try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} }
   let actx = null;
   function click(strong) {
@@ -350,7 +415,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--lcd); outli
   function drawLcd(n) {
     const s = String(n % 100000), pad = s.padStart(DIGITS, " ");
     for (let i = 0; i < DIGITS; i++) { const on = pad[i] === " " ? "" : MAP[+pad[i]]; for (const k in digitEls[i]) digitEls[i][k].classList.toggle("on", on.includes(k)); }
-    $("lcd").setAttribute("aria-label", "Compteur : " + n);
+    $("lcd").setAttribute("aria-label", t("lcd", { n }));
   }
 
   /* ---------- render ---------- */
@@ -361,12 +426,12 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--lcd); outli
     document.documentElement.style.setProperty("--lcd", bg); document.documentElement.style.setProperty("--lcd-ink", ink);
     $("lcdTarget").textContent = c.target ? "/" + c.target : "";
     const b = $("bubble");
-    b.textContent = z ? z.name : "Compteur libre";
+    b.textContent = z ? z.name : t("free");
     b.classList.toggle("empty", !z); b.classList.toggle("ar", !!z && isAr(z.name));
     b.setAttribute("dir", "auto");
     const parts = [];
-    if (c.target) { const done = Math.floor(c.count / c.target); parts.push("Objectif " + c.target + " · " + done + (done > 1 ? " tours terminés" : " tour terminé")); }
-    if (z && z.total) parts.push("Total " + fmt(z.total));
+    if (c.target) { const done = Math.floor(c.count / c.target); parts.push(t(done > 1 ? "statsN" : "stats1", { t: c.target, d: done })); }
+    if (z && z.total) parts.push(t("total", { n: fmt(z.total) }));
     $("stats").textContent = parts.join("  —  ");
     $("btnVibrate").classList.toggle("off", !state.settings.vibrate);
     $("btnVibrate").setAttribute("aria-pressed", String(state.settings.vibrate));
@@ -378,7 +443,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--lcd); outli
     if (c.target && c.count % c.target === 0) {
       vibrate([90, 60, 90, 60, 220]); click(true);
       const l = $("lcd"); l.classList.remove("flash"); void l.offsetWidth; l.classList.add("flash");
-      toast("Objectif atteint : " + c.count);
+      toast(t("reached", { n: c.count }));
     } else { vibrate(18); click(false); }
     render(); persist(); keepAwake();
   }
@@ -398,12 +463,12 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--lcd); outli
   $("resetNo").addEventListener("click", () => { $("confirmReset").hidden = true; });
   $("resetYes").addEventListener("click", () => {
     const c = cur(); c.count = 0; c.updatedAt = now(); $("confirmReset").hidden = true;
-    vibrate(40); render(); persist(); toast("Compteur remis à zéro");
+    vibrate(40); render(); persist(); toast(t("resetDone"));
   });
 
   /* ---------- sheets ---------- */
   function openSheet(title, body) {
-    const s = $("sheet"); s.replaceChildren(el("div", { class: "head" }, el("h2", {}, title), el("button", { class: "close", "aria-label": "Fermer", onclick: closeSheet }, "×")), ...body);
+    const s = $("sheet"); s.replaceChildren(el("div", { class: "head" }, el("h2", {}, title), el("button", { class: "close", "aria-label": t("close"), onclick: closeSheet }, "×")), ...body);
     $("backdrop").hidden = false; $("confirmReset").hidden = true;
   }
   function closeSheet() { $("backdrop").hidden = true; }
@@ -412,7 +477,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--lcd); outli
 
   function targetChips(value, onPick) {
     const wrap = el("div", { class: "chips" });
-    const draw = (v) => { wrap.replaceChildren(...TARGETS.map((t) => el("button", { class: "chip" + (t === v ? " sel" : ""), onclick: () => { draw(t); onPick(t); } }, t ? String(t) : "Aucun"))); };
+    const draw = (v) => { wrap.replaceChildren(...TARGETS.map((v2) => el("button", { class: "chip" + (v2 === v ? " sel" : ""), onclick: () => { draw(v2); onPick(v2); } }, v2 ? String(v2) : t("none")))); };
     draw(value); return wrap;
   }
 
@@ -420,12 +485,12 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--lcd); outli
   $("btnSave").addEventListener("click", () => {
     const c = cur(), z = state.activeId && state.zikirs[state.activeId];
     let target = c.target || 0;
-    const input = el("input", { id: "zname", type: "text", placeholder: "ex. الصلاة على النبي", autocomplete: "off", dir: "auto" });
+    const input = el("input", { id: "zname", type: "text", placeholder: t("example") + " الصلاة على النبي", autocomplete: "off", dir: "auto" });
     input.value = z ? z.name : "";
     const chips = el("div", { class: "chips" }, PRESETS.map((p) => el("button", { class: "chip ar", onclick: () => { input.value = p; } }, p)));
     const doSave = (asNew) => {
       const name = input.value.trim();
-      if (!name) { input.focus(); toast("Donne un nom à ton zikr"); return; }
+      if (!name) { input.focus(); toast(t("nameNeeded")); return; }
       if (z && !asNew) { z.name = name; z.target = target; z.updatedAt = now(); }
       else {
         const id = uid();
@@ -434,36 +499,36 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--lcd); outli
         if (!z) { state.free.count = 0; state.free.total = 0; }
         state.activeId = id;
       }
-      persist(); render(); closeSheet(); toast("Sauvegardé : " + name);
+      persist(); render(); closeSheet(); toast(t("saved", { n: name }));
     };
-    openSheet(z ? "Sauvegarder le zikr" : "Sauvegarder ce compteur", [
-      el("div", { class: "field" }, el("label", { for: "zname" }, "Nom du zikr"), input),
+    openSheet(z ? t("saveZikrTitle") : t("saveCounterTitle"), [
+      el("div", { class: "field" }, el("label", { for: "zname" }, t("zikrName")), input),
       chips,
-      el("div", { class: "field" }, el("span", { class: "label" }, "Objectif"), targetChips(target, (t) => { target = t; })),
-      el("p", { class: "note" }, z ? "Ce zikr est déjà sauvegardé : chaque appui met à jour son compteur et son total." : "Le compte actuel (" + fmt(c.count) + ") sera enregistré sous ce nom, puis chaque appui le mettra à jour."),
+      el("div", { class: "field" }, el("span", { class: "label" }, t("target")), targetChips(target, (t) => { target = t; })),
+      el("p", { class: "note" }, z ? t("noteLinked") : t("noteNew", { n: fmt(c.count) })),
       el("div", { class: "btnrow" },
-        z ? el("button", { class: "secondary", onclick: () => doSave(true) }, "Enregistrer comme nouveau") : null,
-        el("button", { class: "primary", onclick: () => doSave(false) }, "Enregistrer")),
+        z ? el("button", { class: "secondary", onclick: () => doSave(true) }, t("saveAsNew")) : null,
+        el("button", { class: "primary", onclick: () => doSave(false) }, t("saveBtn"))),
     ]);
   });
 
   // New zikr (from "Mes zikirs")
   function newZikrSheet() {
     let target = 33;
-    const input = el("input", { id: "nname", type: "text", placeholder: "Écris ton zikr ou choisis-en un", autocomplete: "off", dir: "auto" });
+    const input = el("input", { id: "nname", type: "text", placeholder: t("newPh"), autocomplete: "off", dir: "auto" });
     const chips = el("div", { class: "chips" }, PRESETS.map((p) => el("button", { class: "chip ar", onclick: () => { input.value = p; } }, p)));
-    openSheet("Nouveau zikr", [
-      el("div", { class: "field" }, el("label", { for: "nname" }, "Nom du zikr"), input),
+    openSheet(t("newTitle"), [
+      el("div", { class: "field" }, el("label", { for: "nname" }, t("zikrName")), input),
       chips,
-      el("div", { class: "field" }, el("span", { class: "label" }, "Objectif"), targetChips(target, (t) => { target = t; })),
+      el("div", { class: "field" }, el("span", { class: "label" }, t("target")), targetChips(target, (t) => { target = t; })),
       el("button", { class: "primary", onclick: () => {
         const name = input.value.trim();
-        if (!name) { input.focus(); toast("Donne un nom à ton zikr"); return; }
+        if (!name) { input.focus(); toast(t("nameNeeded")); return; }
         const id = uid();
         state.zikirs[id] = { id, name, count: 0, total: 0, target, updatedAt: now() };
         state.order.unshift(id); state.activeId = id;
-        persist(); render(); closeSheet(); toast("En cours : " + name);
-      } }, "Ajouter et commencer"),
+        persist(); render(); closeSheet(); toast(t("current", { n: name }));
+      } }, t("addStart")),
     ]);
   }
 
@@ -471,34 +536,34 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--lcd); outli
   function showList() {
     const items = state.order.map((id) => state.zikirs[id]).filter(Boolean);
     const list = el("div", { class: "list" });
-    if (!items.length) list.append(el("div", { class: "empty-list" }, "Aucun zikr pour l'instant. Appuie sur « + Ajouter un zikr »."));
+    if (!items.length) list.append(el("div", { class: "empty-list" }, t("emptyList")));
     items.forEach((z) => {
       const active = z.id === state.activeId;
       const ops = el("div", { class: "ops" });
-      const meta = [z.target ? "Objectif " + z.target : null, "Total " + fmt(z.total || 0), z.updatedAt ? new Date(z.updatedAt).toLocaleDateString("fr-FR", { day: "numeric", month: "short" }) : null].filter(Boolean).join(" · ");
+      const meta = [z.target ? t("metaTarget", { t: z.target }) : null, t("total", { n: fmt(z.total || 0) }), z.updatedAt ? new Date(z.updatedAt).toLocaleDateString(lang() === "ar" ? "ar-u-nu-latn" : "fr-FR", { day: "numeric", month: "short" }) : null].filter(Boolean).join(" · ");
       const drawOps = (confirmDel) => {
         ops.replaceChildren();
         if (confirmDel) {
-          ops.append(el("span", { class: "note" }, "Supprimer ?"), el("button", { onclick: () => drawOps(false) }, "Annuler"),
+          ops.append(el("span", { class: "note" }, t("delQ")), el("button", { onclick: () => drawOps(false) }, t("cancel")),
             el("button", { class: "del", onclick: () => {
               delete state.zikirs[z.id]; state.order = state.order.filter((x) => x !== z.id);
               if (state.activeId === z.id) state.activeId = null;
               persist(); render(); showList();
-            } }, "Supprimer"));
+            } }, t("del")));
         } else {
-          ops.append(active ? el("button", { onclick: closeSheet }, "En cours") : el("button", { class: "go", onclick: () => { state.activeId = z.id; persist(); render(); closeSheet(); toast("En cours : " + z.name); } }, "Reprendre"),
-            el("button", { class: "del", onclick: () => drawOps(true) }, "Supprimer"));
+          ops.append(active ? el("button", { onclick: closeSheet }, t("inProgress")) : el("button", { class: "go", onclick: () => { state.activeId = z.id; persist(); render(); closeSheet(); toast(t("current", { n: z.name })); } }, t("resume")),
+            el("button", { class: "del", onclick: () => drawOps(true) }, t("del")));
         }
       };
       drawOps(false);
       list.append(el("div", { class: "item" + (active ? " active" : "") },
         el("div", { class: "name", dir: "auto" }, z.name), el("div", { class: "count" }, fmt(z.count)), el("div", { class: "meta" }, meta), ops));
     });
-    openSheet("Mes zikirs", [
-      el("button", { class: "primary", onclick: newZikrSheet }, "+ Ajouter un zikr"),
+    openSheet(t("list"), [
+      el("button", { class: "primary", onclick: newZikrSheet }, t("addZikr")),
       list,
-      el("button", { class: "secondary", onclick: () => { state.activeId = null; persist(); render(); closeSheet(); toast("Compteur libre"); } },
-        state.activeId ? "Passer au compteur libre" : "Compteur libre en cours (" + fmt(state.free.count) + ")"),
+      el("button", { class: "secondary", onclick: () => { state.activeId = null; persist(); render(); closeSheet(); toast(t("freeToast")); } },
+        state.activeId ? t("toFree") : t("freeRunning", { n: fmt(state.free.count) })),
     ]);
   }
   $("btnList").addEventListener("click", showList);
@@ -506,12 +571,12 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--lcd); outli
   // Target (star)
   $("btnTarget").addEventListener("click", () => {
     const c = cur();
-    const custom = el("input", { id: "ctarget", type: "number", inputmode: "numeric", min: "1", placeholder: "Autre objectif" });
-    openSheet("Objectif", [
-      el("p", { class: "note" }, "À chaque multiple de l'objectif, le téléphone vibre fort et l'écran clignote."),
+    const custom = el("input", { id: "ctarget", type: "number", inputmode: "numeric", min: "1", placeholder: t("customPh") });
+    openSheet(t("target"), [
+      el("p", { class: "note" }, t("targetNote")),
       targetChips(c.target || 0, (t) => { c.target = t; persist(); render(); }),
-      el("div", { class: "field" }, el("label", { for: "ctarget" }, "Objectif personnalisé"), custom),
-      el("button", { class: "primary", onclick: () => { const n = parseInt(custom.value, 10); if (n > 0) { c.target = n; persist(); render(); } closeSheet(); } }, "Valider"),
+      el("div", { class: "field" }, el("label", { for: "ctarget" }, t("customLabel")), custom),
+      el("button", { class: "primary", onclick: () => { const n = parseInt(custom.value, 10); if (n > 0) { c.target = n; persist(); render(); } closeSheet(); } }, t("validate")),
     ]);
   });
 
@@ -519,7 +584,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--lcd); outli
   $("btnVibrate").addEventListener("click", () => {
     state.settings.vibrate = !state.settings.vibrate; persist(); render();
     if (state.settings.vibrate) vibrate(60);
-    toast(state.settings.vibrate ? "Vibration activée" : "Vibration désactivée");
+    toast(state.settings.vibrate ? t("vibOn") : t("vibOff"));
   });
 
   // Backlight
@@ -542,16 +607,16 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--lcd); outli
     // Android n'accepte de partager que certains types de fichiers : le .txt en fait partie, pas le .json.
     const f = backupFile(true);
     if (!(navigator.canShare && navigator.canShare({ files: [f] }))) {
-      toast("Le partage n'est pas possible ici : utilise « Exporter (fichier) »"); return;
+      toast(t("shareNA")); return;
     }
-    try { await navigator.share({ files: [f], title: "Sauvegarde Tasbih" }); toast("Sauvegarde envoyée"); }
-    catch (e) { if (!e || e.name !== "AbortError") toast("Le partage a échoué : utilise « Exporter (fichier) »"); }
+    try { await navigator.share({ files: [f], title: t("shareTitle") }); toast(t("shareSent")); }
+    catch (e) { if (!e || e.name !== "AbortError") toast(t("shareFail")); }
   }
   function exportDownload() {
     const f = backupFile(), url = URL.createObjectURL(f);
     const a = el("a", { href: url, download: f.name }); document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 4000);
-    toast("Fichier enregistré dans Téléchargements");
+    toast(t("downloaded"));
   }
   function backupBlock() {
     const n = state.order.filter((id) => state.zikirs[id]).length;
@@ -559,42 +624,52 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--lcd); outli
     const file = el("input", { id: "importFile", type: "file", accept: ".json,.txt,application/json,text/plain", hidden: "" });
     const msg = el("p", { class: "note" });
     const actions = el("div", { class: "btnrow" },
-      el("button", { class: "secondary", onclick: exportDownload }, "Exporter (fichier)"),
-      el("button", { class: "secondary", onclick: exportShare }, "Envoyer (Drive, WhatsApp…)"),
-      el("button", { class: "secondary", onclick: () => file.click() }, "Importer une sauvegarde"));
+      el("button", { class: "secondary", onclick: exportDownload }, t("exportBtn")),
+      el("button", { class: "secondary", onclick: exportShare }, t("sendBtn")),
+      el("button", { class: "secondary", onclick: () => file.click() }, t("importBtn")));
     file.addEventListener("change", async () => {
       const f = file.files && file.files[0]; file.value = "";
       if (!f) return;
       let imported = null;
       try { const d = JSON.parse(await f.text()); imported = d && d.state ? d.state : d; } catch (e) {}
-      if (!valid(imported)) { msg.replaceChildren("Ce fichier n'est pas une sauvegarde Tasbih. Choisis un fichier « tasbih-sauvegarde-… » (.json ou .txt)."); return; }
+      if (!valid(imported)) { msg.replaceChildren(t("badFile")); return; }
       const count = imported.order.filter((id) => imported.zikirs[id]).length;
       msg.replaceChildren(
-        el("span", {}, "Remplacer tes " + n + " zikirs actuels par les " + count + " zikirs de ce fichier ? "),
+        el("span", {}, t("replaceQ", { n, m: count })),
         el("span", { class: "btnrow" },
-          el("button", { class: "secondary", onclick: () => { msg.replaceChildren(); } }, "Annuler"),
+          el("button", { class: "secondary", onclick: () => { msg.replaceChildren(); } }, t("cancel")),
           el("button", { class: "primary", onclick: () => {
-            imported.presets = 2; state = imported; persist(); render(); closeSheet();
-            toast(count + " zikirs importés");
-          } }, "Remplacer")));
+            imported.presets = 2; state = imported; if (!state.settings.lang) state.settings.lang = lang(); persist(); applyLang(); render(); closeSheet();
+            toast(t("imported", { n: count }));
+          } }, t("replace"))));
     });
-    box.append(el("span", { class: "label" }, "Sauvegarde de mes zikirs (" + n + ")"), actions, file, msg);
+    box.append(el("span", { class: "label" }, t("backupLabel", { n })), actions, file, msg);
     return box;
   }
 
+  function langBlock() {
+    const mk = (code, label, cls) => el("button", { class: cls || "", "aria-pressed": String(lang() === code), onclick: () => {
+      if (lang() === code) return;
+      state.settings.lang = code; persist(); applyLang(); render(); $("btnSettings").click();
+    } }, label);
+    return el("div", { class: "field" }, el("span", { class: "label" }, t("langLabel")),
+      el("div", { class: "lang-switch", role: "group" }, mk("fr", "Français"), mk("ar", "العربية", "ar-opt")));
+  }
+
   $("btnSettings").addEventListener("click", () => {
-    openSheet("Réglages", [
-      sw("sVib", "Vibration", "Petite vibration à chaque appui", "vibrate"),
-      sw("sSound", "Son « clic »", "Un petit clic à chaque appui", "sound", () => click(false)),
-      sw("sAwake", "Garder l'écran allumé", "Pendant que tu comptes", "keepAwake", () => { if (!state.settings.keepAwake && wake) { wake.release(); wake = null; } }),
-      el("p", { class: "note" }, el("b", {}, "Sauvegarde : "), syncLabel + "."),
+    openSheet(t("settings"), [
+      langBlock(),
+      sw("sVib", t("vibration"), t("vibHint"), "vibrate"),
+      sw("sSound", t("sound"), t("soundHint"), "sound", () => click(false)),
+      sw("sAwake", t("awake"), t("awakeHint"), "keepAwake", () => { if (!state.settings.keepAwake && wake) { wake.release(); wake = null; } }),
+      el("p", { class: "note" }, el("b", {}, t("saveLabel")), t(syncLabel) + "."),
       backupBlock(),
-      el("p", { class: "note" }, el("b", {}, "Installer sur le téléphone : "),
-        "Android (Chrome) : menu ⋮ puis « Ajouter à l'écran d'accueil ». iPhone (Safari) : bouton Partager puis « Sur l'écran d'accueil »."),
-      el("p", { class: "note" }, el("b", {}, "Astuce : "), "sur ordinateur, la barre d'espace compte aussi."),
+      el("p", { class: "note" }, el("b", {}, t("installLabel")), t("installTxt")),
+      el("p", { class: "note" }, el("b", {}, t("tipLabel")), t("tipTxt")),
     ]);
   });
 
+  applyLang();
   render();
   connect();
 })();
