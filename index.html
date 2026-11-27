@@ -1,0 +1,521 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}</style>
+<title>Tasbih Compteur</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="theme-color" content="#202221">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Noto+Naskh+Arabic:wght@500;700&display=swap">
+<style>
+/* Layout: one-screen app. Top toolbar of 4 round buttons, the finger-counter device centered, two action buttons at the bottom. Deliberately dark, like the physical counter. */
+:root {
+  --bg: #202221;
+  --surface: #121313;
+  --surface-2: #2c2e2d;
+  --fg: #f2f3f2;
+  --muted: #9aa09d;
+  --lcd: #00c853;
+  --lcd-ink: #04140a;
+  --danger: #ff6b5e;
+  --font: "Roboto", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --arabic: "Noto Naskh Arabic", "Geeza Pro", "Arial", serif;
+  color-scheme: dark;
+}
+html, body { height: 100%; }
+[hidden] { display: none !important; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font);
+  -webkit-tap-highlight-color: transparent; overscroll-behavior: none;
+  user-select: none; -webkit-user-select: none;
+}
+.app {
+  min-height: 100%; box-sizing: border-box; display: flex; flex-direction: column;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 20px 20px; max-width: 520px; margin: 0 auto;
+}
+button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--lcd); outline-offset: 3px; }
+
+/* Toolbar */
+.toolbar { display: flex; justify-content: space-around; gap: 12px; }
+.tool {
+  width: 64px; height: 64px; border-radius: 50%; border: 0; background: var(--surface);
+  display: grid; place-items: center; position: relative; transition: transform .1s, background .2s;
+}
+.tool:active { transform: scale(.93); }
+.tool svg { width: 28px; height: 28px; fill: var(--fg); }
+.tool.off svg { opacity: .35; }
+.tool.off::after {
+  content: ""; position: absolute; width: 34px; height: 3px; background: var(--fg);
+  transform: rotate(-45deg); border-radius: 2px; opacity: .7;
+}
+
+/* Stage */
+.stage { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding-block: 16px; }
+.bubble {
+  color: var(--fg); font-size: 22px; font-weight: 500; max-width: 100%; box-sizing: border-box;
+  text-align: center; overflow-wrap: anywhere; line-height: 1.4;
+}
+.bubble.ar { font-family: var(--arabic); font-size: 26px; font-weight: 700; }
+.bubble.empty { color: var(--muted); font-size: 17px; font-weight: 400; }
+
+.device { position: relative; width: min(84vw, 360px); aspect-ratio: 400 / 500; max-width: 100%; }
+.device > svg.body { position: absolute; inset: 0; width: 100%; height: 100%; }
+.brand {
+  position: absolute; top: 9.6%; left: 0; right: 0; text-align: center;
+  font-weight: 700; color: #8a918d; font-size: clamp(11px, 3.6vw, 15px); letter-spacing: .02em;
+}
+.lcd {
+  position: absolute; left: 19.75%; width: 60.5%; top: 15.8%; height: 22.2%;
+  background: var(--lcd); border-radius: 6% / 10%; display: flex; align-items: center; justify-content: center;
+  gap: 3.5%; padding: 0 6%; box-sizing: border-box; transition: filter .15s;
+  box-shadow: inset 0 0 18px rgba(0,0,0,.18);
+}
+.lcd.flash { animation: flash .9s ease-out; }
+@keyframes flash { 0%,40% { filter: brightness(1.5) saturate(1.3); } 20%,60% { filter: brightness(.8); } 100% { filter: none; } }
+.lcd svg { height: 66%; width: auto; overflow: visible; }
+.lcd .seg { fill: var(--lcd-ink); opacity: .07; transition: opacity .05s; }
+.lcd .seg.on { opacity: 1; }
+.lcd-target {
+  position: absolute; right: 4%; bottom: 3%; font-size: clamp(9px, 2.6vw, 12px); font-weight: 700;
+  color: var(--lcd-ink); opacity: .7; font-variant-numeric: tabular-nums;
+}
+.lcd-target:empty { display: none; }
+
+.metal {
+  position: absolute; border-radius: 50%; border: 0; padding: 0;
+  background:
+    repeating-radial-gradient(circle at 50% 50%, rgba(255,255,255,.10) 0 1px, rgba(0,0,0,.035) 1px 2.2px),
+    conic-gradient(from 25deg, #cfcfcf, #f7f7f7 12%, #bdbdbd 25%, #eeeeee 38%, #c4c4c4 50%, #fafafa 62%, #c2c2c2 75%, #ececec 88%, #cfcfcf);
+  box-shadow: 0 6px 14px rgba(0,0,0,.65), inset 0 -3px 6px rgba(0,0,0,.25), inset 0 2px 3px rgba(255,255,255,.8);
+  transition: transform .06s, box-shadow .06s;
+}
+.metal.down, .metal:active { transform: scale(.955); box-shadow: 0 2px 5px rgba(0,0,0,.7), inset 0 -1px 3px rgba(0,0,0,.25), inset 0 1px 2px rgba(255,255,255,.7); }
+.btn-count { left: 29.75%; top: 52.4%; width: 40.5%; aspect-ratio: 1; }
+.btn-reset { left: 68.25%; top: 44.4%; width: 11.5%; aspect-ratio: 1; }
+
+.confirm-reset {
+  position: absolute; right: -2%; top: 31%; z-index: 3; background: #fff; color: #222;
+  border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 8px;
+  box-shadow: 0 8px 24px rgba(0,0,0,.5); font-size: 15px; width: max-content; max-width: 70%;
+}
+.confirm-reset .row { display: flex; gap: 8px; }
+.confirm-reset button { flex: 1; border: 0; border-radius: 8px; padding: 8px 12px; background: #eee; color: #222; font-weight: 500; }
+.confirm-reset button.yes { background: #222; color: #fff; }
+
+.stats { color: var(--muted); font-size: 14px; text-align: center; font-variant-numeric: tabular-nums; min-height: 1.2em; }
+
+/* Bottom actions */
+.actions { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.action {
+  border: 0; background: var(--surface); border-radius: 14px; padding: 18px 8px;
+  font-size: 17px; font-weight: 500; text-transform: uppercase; letter-spacing: .01em;
+  transition: background .15s;
+}
+.action:active { background: var(--surface-2); }
+
+/* Sheets */
+.backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 20; display: flex; align-items: flex-end; justify-content: center; }
+.sheet {
+  background: #1a1b1b; width: 100%; max-width: 520px; max-height: 86%; overflow-y: auto; box-sizing: border-box;
+  border-radius: 20px 20px 0 0;
+  padding: 20px max(18px, env(safe-area-inset-right, 0px)) calc(20px + env(safe-area-inset-bottom, 0px)) max(18px, env(safe-area-inset-left, 0px));
+  display: flex; flex-direction: column; gap: 16px; animation: up .18s ease-out; user-select: text; -webkit-user-select: text;
+}
+@keyframes up { from { transform: translateY(30px); opacity: .4; } }
+.sheet h2 { margin: 0; font-size: 20px; font-weight: 700; }
+.sheet .head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.close { border: 0; background: var(--surface-2); width: 36px; height: 36px; border-radius: 50%; font-size: 20px; line-height: 1; }
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field label, .label { font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.field input {
+  background: var(--surface); border: 1px solid #3a3d3b; border-radius: 10px; color: var(--fg);
+  font-size: 18px; padding: 12px; font-family: var(--font), var(--arabic);
+}
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  border: 1px solid #3a3d3b; background: var(--surface); border-radius: 999px; padding: 6px 14px;
+  font-size: 15px;
+}
+.chip.ar { font-family: var(--arabic); font-size: 17px; }
+.chip.sel { background: var(--lcd); color: var(--lcd-ink); border-color: var(--lcd); font-weight: 700; }
+.primary { border: 0; background: var(--lcd); color: var(--lcd-ink); font-weight: 700; font-size: 17px; border-radius: 12px; padding: 14px; }
+.secondary { border: 1px solid #3a3d3b; background: transparent; font-size: 16px; border-radius: 12px; padding: 12px; }
+.btnrow { display: flex; gap: 10px; flex-wrap: wrap; }
+.btnrow > * { flex: 1 1 140px; }
+
+.list { display: flex; flex-direction: column; gap: 10px; }
+.item {
+  background: var(--surface); border-radius: 14px; padding: 12px 14px; display: grid;
+  grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; border: 1px solid transparent;
+}
+.item.active { border-color: var(--lcd); }
+.item .name { font-family: var(--arabic), var(--font); font-size: 19px; min-width: 0; overflow-wrap: anywhere; }
+.item .meta { grid-column: 1; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.item .count { grid-row: 1 / span 2; grid-column: 2; font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
+.item .ops { grid-column: 1 / -1; display: flex; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
+.item .ops button { border: 0; background: var(--surface-2); border-radius: 8px; padding: 8px 12px; font-size: 14px; }
+.item .ops button.go { background: var(--lcd); color: var(--lcd-ink); font-weight: 700; }
+.item .ops button.del { color: var(--danger); margin-left: auto; }
+.empty-list { color: var(--muted); text-align: center; padding: 16px; }
+
+.setting { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 4px 0; }
+.setting .txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.setting .txt small { color: var(--muted); font-size: 13px; }
+.switch { width: 52px; height: 30px; border-radius: 999px; border: 0; background: #3a3d3b; position: relative; flex: none; }
+.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: left .15s; }
+.switch[aria-checked="true"] { background: var(--lcd); }
+.switch[aria-checked="true"]::after { left: 25px; }
+.note { color: var(--muted); font-size: 14px; line-height: 1.5; }
+.note b { color: var(--fg); }
+
+.toast {
+  position: fixed; left: 50%; bottom: calc(110px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
+  background: #fff; color: #222; padding: 10px 18px; border-radius: 999px; font-size: 15px; z-index: 30;
+  box-shadow: 0 6px 20px rgba(0,0,0,.4); max-width: calc(100% - 40px); text-align: center;
+}
+@media (max-height: 640px) { .tool { width: 52px; height: 52px; } .tool svg { width: 24px; height: 24px; } .action { padding: 14px 8px; } .device { width: min(72vw, 300px); } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+
+</head>
+<body>
+<div class="app">
+  <div class="toolbar">
+    <button class="tool" id="btnTarget" aria-label="Objectif"><svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6.2 6.6.7-4.9 4.5 1.4 6.6L12 17.2l-5.9 3.3 1.4-6.6L2.5 9.4l6.6-.7z"/></svg></button>
+    <button class="tool" id="btnVibrate" aria-label="Vibration"><svg viewBox="0 0 24 24"><path d="M8 3h8a1.5 1.5 0 0 1 1.5 1.5v15A1.5 1.5 0 0 1 16 21H8a1.5 1.5 0 0 1-1.5-1.5v-15A1.5 1.5 0 0 1 8 3zm.5 2v14h7V5zM3 8h1.8v8H3zm16.2 0H21v8h-1.8zM0 10h1.5v4H0zm22.5 0H24v4h-1.5z"/></svg></button>
+    <button class="tool" id="btnLight" aria-label="Couleur de l'écran"><svg viewBox="0 0 24 24"><path d="M12 1.5l3.1 3.1h4.3v4.3l3.1 3.1-3.1 3.1v4.3h-4.3L12 22.5l-3.1-3.1H4.6v-4.3L1.5 12l3.1-3.1V4.6h4.3zM12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"/></svg></button>
+    <button class="tool" id="btnSettings" aria-label="Réglages"><svg viewBox="0 0 24 24"><path d="M20.5 11H19V7a2 2 0 0 0-2-2h-4V3.5a2.5 2.5 0 0 0-5 0V5H4a2 2 0 0 0-2 2v3.8h1.5a2.7 2.7 0 0 1 0 5.4H2V20a2 2 0 0 0 2 2h3.8v-1.5a2.7 2.7 0 0 1 5.4 0V22H17a2 2 0 0 0 2-2v-4h1.5a2.5 2.5 0 0 0 0-5z"/></svg></button>
+  </div>
+
+  <div class="stage">
+    <div class="bubble empty" id="bubble">Compteur libre</div>
+    <div class="device" id="device">
+      <svg class="body" viewBox="0 0 400 500" aria-hidden="true">
+        <defs>
+          <linearGradient id="face" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#363838"/><stop offset=".45" stop-color="#1b1c1c"/><stop offset="1" stop-color="#050505"/>
+          </linearGradient>
+        </defs>
+        <path d="M200 4 C320 4 396 60 398 180 C399 240 378 268 372 320 C366 410 300 496 200 496 C100 496 34 410 28 320 C22 268 1 240 2 180 C4 60 80 4 200 4 Z" fill="#000"/>
+        <path transform="translate(200 250) scale(.915 .925) translate(-200 -250)" d="M200 4 C320 4 396 60 398 180 C399 240 378 268 372 320 C366 410 300 496 200 496 C100 496 34 410 28 320 C22 268 1 240 2 180 C4 60 80 4 200 4 Z" fill="url(#face)"/>
+      </svg>
+      <div class="brand">TASBIH COMPTEUR</div>
+      <div class="lcd" id="lcd" role="status" aria-live="polite"><span class="lcd-target" id="lcdTarget"></span></div>
+      <button class="metal btn-reset" id="btnReset" aria-label="Remettre à zéro"></button>
+      <button class="metal btn-count" id="btnCount" aria-label="Compter"></button>
+      <div class="confirm-reset" id="confirmReset" hidden>
+        <span>Remettre à zéro ?</span>
+        <div class="row"><button id="resetNo">Non</button><button class="yes" id="resetYes">Oui</button></div>
+      </div>
+    </div>
+    <div class="stats" id="stats"></div>
+  </div>
+
+  <div class="actions">
+    <button class="action" id="btnSave">Sauvegarder</button>
+    <button class="action" id="btnList">Mes zikirs</button>
+  </div>
+</div>
+
+<div class="backdrop" id="backdrop" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+(() => {
+  const KEY = "tasbih-state-v1";
+  const PRESETS = ["سبحان الله", "الحمد لله", "الله أكبر", "لا إله إلا الله", "أستغفر الله", "الصلاة على النبي", "سبحان الله وبحمده", "لا حول ولا قوة إلا بالله"];
+  const TARGETS = [0, 33, 34, 99, 100, 1000];
+  const BACKLIGHTS = [["#00c853", "#04140a"], ["#29b6f6", "#03121c"], ["#ffb300", "#1c1200"], ["#e0e0e0", "#111"], ["#ff5c8a", "#1f0710"]];
+  const $ = (id) => document.getElementById(id);
+  const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+  const now = () => Date.now();
+
+  function defaults() {
+    const z = {}, order = [];
+    [["سبحان الله", 33], ["الحمد لله", 33], ["الله أكبر", 34]].forEach(([name, target]) => {
+      const id = uid(); z[id] = { id, name, count: 0, total: 0, target, updatedAt: 0 }; order.push(id);
+    });
+    return { v: 1, updatedAt: 0, activeId: null, free: { count: 0, total: 0, target: 0 }, zikirs: z, order,
+      settings: { vibrate: true, sound: false, backlight: 0, keepAwake: true } };
+  }
+  function valid(s) { return s && s.v === 1 && s.free && s.zikirs && Array.isArray(s.order) && s.settings; }
+
+  let state = defaults();
+  try { const raw = localStorage.getItem(KEY); if (raw) { const s = JSON.parse(raw); if (valid(s)) state = s; } } catch (e) {}
+
+  /* ---------- persistence: this device + the user's account (db) ---------- */
+  let remote = null, syncTimer = null, writing = Promise.resolve(), syncLabel = "Enregistré sur cet appareil";
+  function persist() {
+    state.updatedAt = now();
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+    if (remote) { clearTimeout(syncTimer); syncTimer = setTimeout(pushRemote, 1500); }
+  }
+  function pushRemote() {
+    clearTimeout(syncTimer); syncTimer = null;
+    if (!remote) return;
+    const body = { json: JSON.stringify(state), updatedAt: state.updatedAt };
+    writing = writing.then(() => remote.set(body)).catch((e) => {
+      if (e && (e.code === "invalid_argument" || e.code === "revoked" || e.code === "not_granted")) { remote = null; syncLabel = "Enregistré sur cet appareil"; }
+    });
+  }
+  async function connect() {
+    try {
+      if (!window.claude || !window.claude.use) return;
+      const [db, user] = await Promise.all([window.claude.use("db"), window.claude.use("user")]);
+      if (!db || !user) return;
+      const id = await user.id();
+      if (!id) return;
+      const ref = db.doc("data/users/" + id + "/tasbih");
+      const snap = await ref.get();
+      remote = ref; syncLabel = "Synchronisé avec ton compte Claude";
+      if (snap.exists) {
+        const d = snap.data();
+        let s = null; try { s = JSON.parse(d.json); } catch (e) {}
+        if (valid(s) && (s.updatedAt || 0) > (state.updatedAt || 0)) {
+          state = s; try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+          render(); return;
+        }
+      }
+      if (state.updatedAt) pushRemote();
+    } catch (e) { remote = null; }
+  }
+  document.addEventListener("visibilitychange", () => { if (document.hidden && syncTimer) pushRemote(); });
+  window.addEventListener("pagehide", () => { if (syncTimer) pushRemote(); });
+
+  /* ---------- helpers ---------- */
+  const cur = () => (state.activeId && state.zikirs[state.activeId]) || state.free;
+  const isAr = (t) => /[؀-ۿ]/.test(t);
+  const fmt = (n) => n.toLocaleString("fr-FR");
+  function vibrate(p) { if (!state.settings.vibrate) return; try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} }
+  let actx = null;
+  function click(strong) {
+    if (!state.settings.sound) return;
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime;
+      o.type = "square"; o.frequency.value = strong ? 880 : 1900;
+      g.gain.setValueAtTime(strong ? .15 : .08, t); g.gain.exponentialRampToValueAtTime(.0001, t + (strong ? .25 : .03));
+      o.connect(g).connect(actx.destination); o.start(t); o.stop(t + (strong ? .26 : .04));
+    } catch (e) {}
+  }
+  let wake = null;
+  async function keepAwake() {
+    if (!state.settings.keepAwake || wake || document.hidden) return;
+    try { wake = await navigator.wakeLock.request("screen"); wake.addEventListener("release", () => { wake = null; }); } catch (e) {}
+  }
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) keepAwake(); });
+  let toastTimer;
+  function toast(msg) { const t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 2200); }
+  function el(tag, attrs, ...kids) {
+    const e = document.createElement(tag);
+    for (const k in attrs || {}) { if (k === "class") e.className = attrs[k]; else if (k.startsWith("on")) e.addEventListener(k.slice(2), attrs[k]); else e.setAttribute(k, attrs[k]); }
+    kids.flat().forEach((c) => c != null && e.append(c));
+    return e;
+  }
+
+  /* ---------- 7-segment LCD ---------- */
+  const DIGITS = 5, NS = "http://www.w3.org/2000/svg";
+  const H = (cy) => `6,${cy} 9,${cy - 3} 31,${cy - 3} 34,${cy} 31,${cy + 3} 9,${cy + 3}`;
+  const V = (cx, a, b) => `${cx},${a} ${cx + 3},${a + 3} ${cx + 3},${b - 3} ${cx},${b} ${cx - 3},${b - 3} ${cx - 3},${a + 3}`;
+  const SEGS = { a: H(4), b: V(36, 6, 34), c: V(36, 36, 64), d: H(66), e: V(4, 36, 64), f: V(4, 6, 34), g: H(35) };
+  const MAP = ["abcdef", "bc", "abdeg", "abcdg", "bcfg", "acdfg", "acdefg", "abc", "abcdefg", "abcdfg"];
+  const digitEls = [];
+  for (let i = 0; i < DIGITS; i++) {
+    const svg = document.createElementNS(NS, "svg"); svg.setAttribute("viewBox", "0 0 40 70");
+    const segs = {};
+    for (const k in SEGS) { const p = document.createElementNS(NS, "polygon"); p.setAttribute("points", SEGS[k]); p.setAttribute("class", "seg"); svg.append(p); segs[k] = p; }
+    $("lcd").insertBefore(svg, $("lcdTarget")); digitEls.push(segs);
+  }
+  function drawLcd(n) {
+    const s = String(n % 100000), pad = s.padStart(DIGITS, " ");
+    for (let i = 0; i < DIGITS; i++) { const on = pad[i] === " " ? "" : MAP[+pad[i]]; for (const k in digitEls[i]) digitEls[i][k].classList.toggle("on", on.includes(k)); }
+    $("lcd").setAttribute("aria-label", "Compteur : " + n);
+  }
+
+  /* ---------- render ---------- */
+  function render() {
+    const c = cur(), z = state.activeId && state.zikirs[state.activeId];
+    drawLcd(c.count);
+    const [bg, ink] = BACKLIGHTS[state.settings.backlight % BACKLIGHTS.length];
+    document.documentElement.style.setProperty("--lcd", bg); document.documentElement.style.setProperty("--lcd-ink", ink);
+    $("lcdTarget").textContent = c.target ? "/" + c.target : "";
+    const b = $("bubble");
+    b.textContent = z ? z.name : "Compteur libre";
+    b.classList.toggle("empty", !z); b.classList.toggle("ar", !!z && isAr(z.name));
+    b.setAttribute("dir", "auto");
+    const parts = [];
+    if (c.target) { const done = Math.floor(c.count / c.target); parts.push("Objectif " + c.target + " · " + done + (done > 1 ? " tours terminés" : " tour terminé")); }
+    if (z && z.total) parts.push("Total " + fmt(z.total));
+    $("stats").textContent = parts.join("  —  ");
+    $("btnVibrate").classList.toggle("off", !state.settings.vibrate);
+    $("btnVibrate").setAttribute("aria-pressed", String(state.settings.vibrate));
+  }
+
+  /* ---------- counting ---------- */
+  function count() {
+    const c = cur(); c.count++; c.total = (c.total || 0) + 1; c.updatedAt = now();
+    if (c.target && c.count % c.target === 0) {
+      vibrate([90, 60, 90, 60, 220]); click(true);
+      const l = $("lcd"); l.classList.remove("flash"); void l.offsetWidth; l.classList.add("flash");
+      toast("Objectif atteint : " + c.count);
+    } else { vibrate(18); click(false); }
+    render(); persist(); keepAwake();
+  }
+  const bc = $("btnCount");
+  bc.addEventListener("pointerdown", (e) => { if (e.button > 0) return; e.preventDefault(); bc.classList.add("down"); count(); });
+  ["pointerup", "pointercancel", "pointerleave"].forEach((t) => bc.addEventListener(t, () => bc.classList.remove("down")));
+  bc.addEventListener("click", (e) => { if (e.detail === 0) count(); });
+  bc.addEventListener("contextmenu", (e) => e.preventDefault());
+  document.addEventListener("keydown", (e) => {
+    if (!$("backdrop").hidden || e.repeat) return;
+    if (e.target !== document.body) return;
+    if (e.key === " " || e.key === "Enter" || e.key === "ArrowUp") { e.preventDefault(); count(); }
+  });
+
+  /* ---------- reset ---------- */
+  $("btnReset").addEventListener("click", () => { $("confirmReset").hidden = !$("confirmReset").hidden; vibrate(10); });
+  $("resetNo").addEventListener("click", () => { $("confirmReset").hidden = true; });
+  $("resetYes").addEventListener("click", () => {
+    const c = cur(); c.count = 0; c.updatedAt = now(); $("confirmReset").hidden = true;
+    vibrate(40); render(); persist(); toast("Compteur remis à zéro");
+  });
+
+  /* ---------- sheets ---------- */
+  function openSheet(title, body) {
+    const s = $("sheet"); s.replaceChildren(el("div", { class: "head" }, el("h2", {}, title), el("button", { class: "close", "aria-label": "Fermer", onclick: closeSheet }, "×")), ...body);
+    $("backdrop").hidden = false; $("confirmReset").hidden = true;
+  }
+  function closeSheet() { $("backdrop").hidden = true; }
+  $("backdrop").addEventListener("click", (e) => { if (e.target === $("backdrop")) closeSheet(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeSheet(); });
+
+  function targetChips(value, onPick) {
+    const wrap = el("div", { class: "chips" });
+    const draw = (v) => { wrap.replaceChildren(...TARGETS.map((t) => el("button", { class: "chip" + (t === v ? " sel" : ""), onclick: () => { draw(t); onPick(t); } }, t ? String(t) : "Aucun"))); };
+    draw(value); return wrap;
+  }
+
+  // Save
+  $("btnSave").addEventListener("click", () => {
+    const c = cur(), z = state.activeId && state.zikirs[state.activeId];
+    let target = c.target || 0;
+    const input = el("input", { id: "zname", type: "text", placeholder: "ex. الصلاة على النبي", autocomplete: "off", dir: "auto" });
+    input.value = z ? z.name : "";
+    const chips = el("div", { class: "chips" }, PRESETS.map((p) => el("button", { class: "chip ar", onclick: () => { input.value = p; } }, p)));
+    const doSave = (asNew) => {
+      const name = input.value.trim();
+      if (!name) { input.focus(); toast("Donne un nom à ton zikr"); return; }
+      if (z && !asNew) { z.name = name; z.target = target; z.updatedAt = now(); }
+      else {
+        const id = uid();
+        state.zikirs[id] = { id, name, count: c.count, total: c.count, target, updatedAt: now() };
+        state.order.unshift(id);
+        if (!z) { state.free.count = 0; state.free.total = 0; }
+        state.activeId = id;
+      }
+      persist(); render(); closeSheet(); toast("Sauvegardé : " + name);
+    };
+    openSheet(z ? "Sauvegarder le zikr" : "Sauvegarder ce compteur", [
+      el("div", { class: "field" }, el("label", { for: "zname" }, "Nom du zikr"), input),
+      chips,
+      el("div", { class: "field" }, el("span", { class: "label" }, "Objectif"), targetChips(target, (t) => { target = t; })),
+      el("p", { class: "note" }, z ? "Ce zikr est déjà sauvegardé : chaque appui met à jour son compteur et son total." : "Le compte actuel (" + fmt(c.count) + ") sera enregistré sous ce nom, puis chaque appui le mettra à jour."),
+      el("div", { class: "btnrow" },
+        z ? el("button", { class: "secondary", onclick: () => doSave(true) }, "Enregistrer comme nouveau") : null,
+        el("button", { class: "primary", onclick: () => doSave(false) }, "Enregistrer")),
+    ]);
+  });
+
+  // List
+  function showList() {
+    const items = state.order.map((id) => state.zikirs[id]).filter(Boolean);
+    const list = el("div", { class: "list" });
+    if (!items.length) list.append(el("div", { class: "empty-list" }, "Aucun zikr sauvegardé. Compte puis appuie sur « Sauvegarder »."));
+    items.forEach((z) => {
+      const active = z.id === state.activeId;
+      const ops = el("div", { class: "ops" });
+      const meta = [z.target ? "Objectif " + z.target : null, "Total " + fmt(z.total || 0), z.updatedAt ? new Date(z.updatedAt).toLocaleDateString("fr-FR", { day: "numeric", month: "short" }) : null].filter(Boolean).join(" · ");
+      const drawOps = (confirmDel) => {
+        ops.replaceChildren();
+        if (confirmDel) {
+          ops.append(el("span", { class: "note" }, "Supprimer ?"), el("button", { onclick: () => drawOps(false) }, "Annuler"),
+            el("button", { class: "del", onclick: () => {
+              delete state.zikirs[z.id]; state.order = state.order.filter((x) => x !== z.id);
+              if (state.activeId === z.id) state.activeId = null;
+              persist(); render(); showList();
+            } }, "Supprimer"));
+        } else {
+          ops.append(active ? el("button", { onclick: closeSheet }, "En cours") : el("button", { class: "go", onclick: () => { state.activeId = z.id; persist(); render(); closeSheet(); toast("En cours : " + z.name); } }, "Reprendre"),
+            el("button", { class: "del", onclick: () => drawOps(true) }, "Supprimer"));
+        }
+      };
+      drawOps(false);
+      list.append(el("div", { class: "item" + (active ? " active" : "") },
+        el("div", { class: "name", dir: "auto" }, z.name), el("div", { class: "count" }, fmt(z.count)), el("div", { class: "meta" }, meta), ops));
+    });
+    openSheet("Mes zikirs", [
+      list,
+      el("button", { class: "secondary", onclick: () => { state.activeId = null; persist(); render(); closeSheet(); toast("Compteur libre"); } },
+        state.activeId ? "Passer au compteur libre" : "Compteur libre en cours (" + fmt(state.free.count) + ")"),
+    ]);
+  }
+  $("btnList").addEventListener("click", showList);
+
+  // Target (star)
+  $("btnTarget").addEventListener("click", () => {
+    const c = cur();
+    const custom = el("input", { id: "ctarget", type: "number", inputmode: "numeric", min: "1", placeholder: "Autre objectif" });
+    openSheet("Objectif", [
+      el("p", { class: "note" }, "À chaque multiple de l'objectif, le téléphone vibre fort et l'écran clignote."),
+      targetChips(c.target || 0, (t) => { c.target = t; persist(); render(); }),
+      el("div", { class: "field" }, el("label", { for: "ctarget" }, "Objectif personnalisé"), custom),
+      el("button", { class: "primary", onclick: () => { const n = parseInt(custom.value, 10); if (n > 0) { c.target = n; persist(); render(); } closeSheet(); } }, "Valider"),
+    ]);
+  });
+
+  // Vibration toggle
+  $("btnVibrate").addEventListener("click", () => {
+    state.settings.vibrate = !state.settings.vibrate; persist(); render();
+    if (state.settings.vibrate) vibrate(60);
+    toast(state.settings.vibrate ? "Vibration activée" : "Vibration désactivée");
+  });
+
+  // Backlight
+  $("btnLight").addEventListener("click", () => { state.settings.backlight = (state.settings.backlight + 1) % BACKLIGHTS.length; persist(); render(); });
+
+  // Settings
+  function sw(id, label, hint, key, after) {
+    const b = el("button", { class: "switch", id, role: "switch", "aria-checked": String(!!state.settings[key]), "aria-label": label });
+    b.addEventListener("click", () => { state.settings[key] = !state.settings[key]; b.setAttribute("aria-checked", String(state.settings[key])); persist(); render(); after && after(); });
+    return el("div", { class: "setting" }, el("div", { class: "txt" }, el("span", {}, label), el("small", {}, hint)), b);
+  }
+  $("btnSettings").addEventListener("click", () => {
+    openSheet("Réglages", [
+      sw("sVib", "Vibration", "Petite vibration à chaque appui", "vibrate"),
+      sw("sSound", "Son « clic »", "Un petit clic à chaque appui", "sound", () => click(false)),
+      sw("sAwake", "Garder l'écran allumé", "Pendant que tu comptes", "keepAwake", () => { if (!state.settings.keepAwake && wake) { wake.release(); wake = null; } }),
+      el("p", { class: "note" }, el("b", {}, "Sauvegarde : "), syncLabel + "."),
+      el("p", { class: "note" }, el("b", {}, "Installer sur le téléphone : "),
+        "Android (Chrome) : menu ⋮ puis « Ajouter à l'écran d'accueil ». iPhone (Safari) : bouton Partager puis « Sur l'écran d'accueil »."),
+      el("p", { class: "note" }, el("b", {}, "Astuce : "), "sur ordinateur, la barre d'espace compte aussi."),
+    ]);
+  });
+
+  render();
+  connect();
+})();
+</script>
+
+<script>if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));</script>
+</body>
+</html>
