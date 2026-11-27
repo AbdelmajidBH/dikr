@@ -68,6 +68,20 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--lcd); outli
 }
 .bubble.ar { font-family: var(--arabic); font-size: 26px; font-weight: 700; }
 .bubble.empty { color: var(--muted); font-size: 17px; font-weight: 400; }
+.hadith {
+  direction: rtl; text-align: right; width: 100%; max-width: 440px; box-sizing: border-box; border: 0;
+  background: var(--surface); border-radius: 14px; padding: 10px 14px; display: flex; flex-direction: column; gap: 4px;
+  font-family: var(--arabic); color: #dfe3e1; transition: background .15s;
+}
+.hadith:active { background: var(--surface-2); }
+.hadith .h-text { font-size: 16px; line-height: 1.7; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.hadith .h-src { font-size: 13px; color: var(--lcd); font-family: var(--ui-ar); display: flex; justify-content: space-between; gap: 8px; }
+.hadith .h-src span:last-child { color: var(--muted); }
+.hadith-full { direction: rtl; text-align: right; display: flex; flex-direction: column; gap: 14px; }
+.hadith-full article { background: var(--surface); border-radius: 14px; padding: 14px 16px; border-inline-start: 0; }
+.hadith-full p { margin: 0; font-family: var(--arabic); font-size: 20px; line-height: 1.9; color: var(--fg); }
+.hadith-full cite { display: block; margin-top: 8px; font-style: normal; font-family: var(--ui-ar); font-size: 14px; color: var(--lcd); }
+.item .name .book { font-size: 14px; margin-inline-start: 6px; opacity: .8; }
 
 html[lang="ar"] body, html[lang="ar"] button, html[lang="ar"] input { font-family: var(--ui-ar); }
 html[lang="ar"] .action, html[lang="ar"] .field label, html[lang="ar"] .label { text-transform: none; letter-spacing: 0; }
@@ -78,7 +92,7 @@ html[lang="ar"] .item .count { text-align: left; }
 .lang-switch button[aria-pressed="true"] { background: var(--lcd); color: var(--lcd-ink); font-weight: 700; }
 .lang-switch .ar-opt { font-family: var(--ui-ar); }
 .lang-switch.three { grid-template-columns: repeat(3, 1fr); }
-.device { direction: ltr; position: relative; width: min(84vw, 360px); aspect-ratio: 400 / 500; max-width: 100%; }
+.device { direction: ltr; position: relative; width: min(80vw, 350px); aspect-ratio: 400 / 500; max-width: 100%; }
 .device > svg.body { position: absolute; inset: 0; width: 100%; height: 100%; }
 .brand {
   position: absolute; top: 9.6%; left: 0; right: 0; text-align: center;
@@ -209,6 +223,7 @@ html[lang="ar"] .item .count { text-align: left; }
 
   <div class="stage">
     <div class="bubble empty" id="bubble">Compteur libre</div>
+    <button class="hadith" id="hadith" lang="ar" hidden></button>
     <div class="device" id="device">
       <svg class="body" viewBox="0 0 400 500" aria-hidden="true">
         <defs>
@@ -243,7 +258,37 @@ html[lang="ar"] .item .count { text-align: left; }
 <script>
 (() => {
   const KEY = "tasbih-state-v1";
-  const PRESETS = ["الصلاة على النبي", "اللهم صل وسلم على نبينا محمد", "سبحان الله", "الحمد لله", "الله أكبر", "لا إله إلا الله", "أستغفر الله", "سبحان الله وبحمده", "لا حول ولا قوة إلا بالله"];
+  const PRESETS = ["الصلاة على النبي", "اللهم صل وسلم على نبينا محمد", "سبحان الله", "الحمد لله", "الله أكبر", "لا إله إلا الله", "أستغفر الله", "سبحان الله وبحمده", "سبحان الله وبحمده، سبحان الله العظيم", "لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير", "لا حول ولا قوة إلا بالله"];
+
+  /* ---------- hadiths (Sahih al-Bukhari / Sahih Muslim uniquement) ----------
+     Textes vérifiés mot pour mot dans les éditions arabes de Bukhari et Muslim
+     (numérotation Fath al-Bari pour Bukhari, Muhammad Fuad Abd al-Baqi pour Muslim). */
+  const HADITHS = {
+    salat: { text: "مَنْ صَلَّى عَلَيَّ وَاحِدَةً صَلَّى اللَّهُ عَلَيْهِ عَشْرًا", src: "رواه مسلم (408)" },
+    dubur: { text: "مَنْ سَبَّحَ اللَّهَ فِي دُبُرِ كُلِّ صَلَاةٍ ثَلَاثًا وَثَلَاثِينَ، وَحَمِدَ اللَّهَ ثَلَاثًا وَثَلَاثِينَ، وَكَبَّرَ اللَّهَ ثَلَاثًا وَثَلَاثِينَ، فَتِلْكَ تِسْعَةٌ وَتِسْعُونَ، وَقَالَ تَمَامَ الْمِائَةِ: لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ، غُفِرَتْ خَطَايَاهُ وَإِنْ كَانَتْ مِثْلَ زَبَدِ الْبَحْرِ", src: "رواه مسلم (597)" },
+    ahabb: { text: "أَحَبُّ الْكَلَامِ إِلَى اللَّهِ أَرْبَعٌ: سُبْحَانَ اللَّهِ، وَالْحَمْدُ لِلَّهِ، وَلَا إِلَهَ إِلَّا اللَّهُ، وَاللَّهُ أَكْبَرُ، لَا يَضُرُّكَ بِأَيِّهِنَّ بَدَأْتَ", src: "رواه مسلم (2137)" },
+    bihamdih: { text: "مَنْ قَالَ: سُبْحَانَ اللَّهِ وَبِحَمْدِهِ، فِي يَوْمٍ مِائَةَ مَرَّةٍ، حُطَّتْ خَطَايَاهُ وَإِنْ كَانَتْ مِثْلَ زَبَدِ الْبَحْرِ", src: "رواه البخاري (6405)" },
+    kalimatan: { text: "كَلِمَتَانِ خَفِيفَتَانِ عَلَى اللِّسَانِ، ثَقِيلَتَانِ فِي الْمِيزَانِ، حَبِيبَتَانِ إِلَى الرَّحْمَنِ: سُبْحَانَ اللَّهِ وَبِحَمْدِهِ، سُبْحَانَ اللَّهِ الْعَظِيمِ", src: "متفق عليه: البخاري (6406)، مسلم (2694)" },
+    tahlil100: { text: "مَنْ قَالَ: لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ، فِي يَوْمٍ مِائَةَ مَرَّةٍ، كَانَتْ لَهُ عَدْلَ عَشْرِ رِقَابٍ، وَكُتِبَتْ لَهُ مِائَةُ حَسَنَةٍ، وَمُحِيَتْ عَنْهُ مِائَةُ سَيِّئَةٍ، وَكَانَتْ لَهُ حِرْزًا مِنَ الشَّيْطَانِ يَوْمَهُ ذَلِكَ حَتَّى يُمْسِيَ، وَلَمْ يَأْتِ أَحَدٌ بِأَفْضَلَ مِمَّا جَاءَ بِهِ إِلَّا أَحَدٌ عَمِلَ أَكْثَرَ مِنْ ذَلِكَ", src: "متفق عليه: البخاري (3293)، مسلم (2691)" },
+    istighfar: { text: "وَاللَّهِ إِنِّي لَأَسْتَغْفِرُ اللَّهَ وَأَتُوبُ إِلَيْهِ فِي الْيَوْمِ أَكْثَرَ مِنْ سَبْعِينَ مَرَّةً", src: "رواه البخاري (6307)" },
+    tawba: { text: "يَا أَيُّهَا النَّاسُ، تُوبُوا إِلَى اللَّهِ، فَإِنِّي أَتُوبُ فِي الْيَوْمِ إِلَيْهِ مِائَةَ مَرَّةٍ", src: "رواه مسلم (2702)" },
+    hawqala: { text: "يَا عَبْدَ اللَّهِ بْنَ قَيْسٍ، قُلْ: لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ، فَإِنَّهَا كَنْزٌ مِنْ كُنُوزِ الْجَنَّةِ", src: "متفق عليه: البخاري (6384)، مسلم (2704)" },
+  };
+  const DHIKR_HADITHS = [
+    [["الصلاة على النبي", "اللهم صل على محمد", "اللهم صل وسلم على نبينا محمد", "اللهم صل وسلم على محمد", "صلى الله عليه وسلم"], ["salat"]],
+    [["سبحان الله", "الحمد لله", "الله أكبر"], ["dubur", "ahabb"]],
+    [["لا إله إلا الله"], ["ahabb"]],
+    [["سبحان الله وبحمده"], ["bihamdih", "kalimatan"]],
+    [["سبحان الله وبحمده سبحان الله العظيم", "سبحان الله العظيم وبحمده"], ["kalimatan", "bihamdih"]],
+    [["لا إله إلا الله وحده لا شريك له له الملك وله الحمد وهو على كل شيء قدير", "لا إله إلا الله وحده لا شريك له"], ["tahlil100"]],
+    [["أستغفر الله", "استغفر الله", "أستغفر الله وأتوب إليه", "أستغفر الله العظيم"], ["istighfar", "tawba"]],
+    [["لا حول ولا قوة إلا بالله"], ["hawqala"]],
+  ];
+  const normAr = (x) => String(x || "").replace(/[\u064B-\u0652\u0670\u0640]/g, "").replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه")
+    .replace(/[،,.؛:()«»"'ﷺ]/g, " ").replace(/\s+/g, " ").trim();
+  const HADITH_INDEX = new Map();
+  DHIKR_HADITHS.forEach(([names, keys]) => names.forEach((n) => HADITH_INDEX.set(normAr(n), keys)));
+  const hadithsFor = (name) => (HADITH_INDEX.get(normAr(name)) || []).map((k) => HADITHS[k]);
   const DEFAULT_ZIKIRS = [["الصلاة على النبي", 100], ["سبحان الله", 33], ["الحمد لله", 33], ["الله أكبر", 34], ["أستغفر الله", 100], ["لا إله إلا الله", 100]];
   const TARGETS = [0, 33, 34, 99, 100, 1000];
   const BACKLIGHTS = [["#00c853", "#04140a"], ["#29b6f6", "#03121c"], ["#ffb300", "#1c1200"], ["#e0e0e0", "#111"], ["#ff5c8a", "#1f0710"]];
@@ -437,6 +482,13 @@ html[lang="ar"] .item .count { text-align: left; }
     b.textContent = z ? z.name : t("free");
     b.classList.toggle("empty", !z); b.classList.toggle("ar", !!z && isAr(z.name));
     b.setAttribute("dir", "auto");
+    const hs = z ? hadithsFor(z.name) : [], hb = $("hadith");
+    hb.hidden = !hs.length;
+    if (hs.length) {
+      hb.replaceChildren(el("span", { class: "h-text" }, "«" + hs[0].text + "»"),
+        el("span", { class: "h-src" }, el("span", {}, hs[0].src), el("span", {}, hs.length > 1 ? "📖 " + hs.length : "📖")));
+      hb.setAttribute("aria-label", "حديث: " + hs[0].text);
+    }
     const parts = [];
     if (c.target) { const done = Math.floor(c.count / c.target); parts.push(t(done > 1 ? "statsN" : "stats1", { t: c.target, d: done })); }
     if (z && z.total) parts.push(t("total", { n: fmt(z.total) }));
@@ -565,7 +617,7 @@ html[lang="ar"] .item .count { text-align: left; }
       };
       drawOps(false);
       list.append(el("div", { class: "item" + (active ? " active" : "") },
-        el("div", { class: "name", dir: "auto" }, z.name), el("div", { class: "count" }, fmt(z.count)), el("div", { class: "meta" }, meta), ops));
+        el("div", { class: "name", dir: "auto" }, z.name, hadithsFor(z.name).length ? el("span", { class: "book", "aria-hidden": "true" }, "📖") : null), el("div", { class: "count" }, fmt(z.count)), el("div", { class: "meta" }, meta), ops));
     });
     openSheet(t("list"), [
       el("button", { class: "primary", onclick: newZikrSheet }, t("addZikr")),
@@ -665,6 +717,15 @@ html[lang="ar"] .item .count { text-align: left; }
     draw();
     return el("div", { class: "field" }, el("span", { class: "label" }, t("vibLevel")), wrap);
   }
+
+  $("hadith").addEventListener("click", () => {
+    const z = state.activeId && state.zikirs[state.activeId];
+    if (!z) return;
+    const hs = hadithsFor(z.name);
+    openSheet(z.name, [el("div", { class: "hadith-full", lang: "ar" },
+      hs.map((h) => el("article", {}, el("p", {}, "قال رسول الله ﷺ: «" + h.text + "»"), el("cite", {}, h.src))))]);
+    $("sheet").querySelector("h2").setAttribute("dir", "auto");
+  });
 
   function langBlock() {
     const mk = (code, label, cls) => el("button", { class: cls || "", "aria-pressed": String(lang() === code), onclick: () => {
