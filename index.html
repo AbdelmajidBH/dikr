@@ -104,16 +104,17 @@ html[lang="ar"] .item .count { text-align: left; }
 .lcd {
   position: absolute; left: 19.75%; width: 60.5%; top: 15.8%; height: 22.2%;
   background: var(--lcd); border-radius: 6% / 10%; display: flex; align-items: center; justify-content: center;
-  gap: 3.5%; padding: 0 6%; box-sizing: border-box; transition: filter .15s;
+  gap: 2.5%; padding: 0 5%; box-sizing: border-box; transition: filter .15s;
   box-shadow: inset 0 0 18px rgba(0,0,0,.18);
 }
 .lcd.flash { animation: flash .9s ease-out; }
 @keyframes flash { 0%,40% { filter: brightness(1.5) saturate(1.3); } 20%,60% { filter: brightness(.8); } 100% { filter: none; } }
-.lcd svg { height: 66%; width: auto; overflow: visible; }
+.lcd svg { height: 56%; width: auto; overflow: visible; flex: none; }
 .lcd .seg { fill: var(--lcd-ink); opacity: .07; transition: opacity .05s; }
 .lcd .seg.on { opacity: 1; }
 .lcd-target {
-  position: absolute; right: 4%; bottom: 3%; font-size: clamp(9px, 2.6vw, 12px); font-weight: 700;
+  /* L'objectif a sa propre place à droite des chiffres : il ne chevauche plus le dernier chiffre. */
+  position: static; align-self: flex-end; margin-bottom: 7%; flex: none; font-size: clamp(9px, 2.6vw, 12px); font-weight: 700;
   color: var(--lcd-ink); opacity: .7; font-variant-numeric: tabular-nums;
 }
 .lcd-target:empty { display: none; }
@@ -139,7 +140,6 @@ html[lang="ar"] .item .count { text-align: left; }
 .confirm-reset button { flex: 1; border: 0; border-radius: 8px; padding: 8px 12px; background: #eee; color: #222; font-weight: 500; }
 .confirm-reset button.yes { background: #222; color: #fff; }
 
-.stats { color: var(--muted); font-size: 14px; text-align: center; font-variant-numeric: tabular-nums; min-height: 1.2em; }
 
 /* Bottom actions */
 .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
@@ -248,7 +248,6 @@ html[lang="ar"] .item .count { text-align: left; }
       </div>
     </div>
     </div>
-    <div class="stats" id="stats"></div>
   </div>
 
   <div class="actions">
@@ -494,10 +493,6 @@ html[lang="ar"] .item .count { text-align: left; }
         el("span", { class: "h-src" }, el("span", {}, hs[0].src), el("span", {}, hs.length > 1 ? "📖 " + hs.length : "📖")));
       hb.setAttribute("aria-label", "حديث: " + hs[0].text);
     }
-    const parts = [];
-    if (c.target) { const done = Math.floor(c.count / c.target); parts.push(t(done > 1 ? "statsN" : "stats1", { t: c.target, d: done })); }
-    if (z && z.total) parts.push(t("total", { n: fmt(z.total) }));
-    $("stats").textContent = parts.join("  —  ");
     $("btnVibrate").classList.toggle("off", !state.settings.vibrate);
     $("btnVibrate").setAttribute("aria-pressed", String(state.settings.vibrate));
   }
