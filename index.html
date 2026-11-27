@@ -31,6 +31,7 @@
   color-scheme: dark;
 }
 html, body { height: 100%; }
+html { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body {
   background: var(--bg); color: var(--fg); font-family: var(--font);
@@ -38,7 +39,7 @@ body {
   user-select: none; -webkit-user-select: none;
 }
 .app {
-  min-height: 100%; box-sizing: border-box; display: flex; flex-direction: column;
+  height: 100%; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden;
   padding-left: max(16px, env(safe-area-inset-left, 0px));
   padding-right: max(16px, env(safe-area-inset-right, 0px));
   padding-block: 20px 20px; max-width: 520px; margin: 0 auto;
@@ -61,7 +62,9 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--lcd); outli
 }
 
 /* Stage */
-.stage { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding-block: 16px; }
+.stage { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding-block: 12px; }
+/* Le compteur prend la place qui reste : il rétrécit sur les petits écrans au lieu de faire défiler la page. */
+.device-wrap { flex: 1 1 0; min-height: 120px; width: 100%; display: flex; align-items: center; justify-content: center; container-type: size; }
 .bubble {
   color: var(--fg); font-size: 22px; font-weight: 500; max-width: 100%; box-sizing: border-box;
   text-align: center; overflow-wrap: anywhere; line-height: 1.4;
@@ -92,7 +95,7 @@ html[lang="ar"] .item .count { text-align: left; }
 .lang-switch button[aria-pressed="true"] { background: var(--lcd); color: var(--lcd-ink); font-weight: 700; }
 .lang-switch .ar-opt { font-family: var(--ui-ar); }
 .lang-switch.three { grid-template-columns: repeat(3, 1fr); }
-.device { direction: ltr; position: relative; width: min(80vw, 350px); aspect-ratio: 400 / 500; max-width: 100%; }
+.device { direction: ltr; position: relative; height: min(100cqh, 125cqw, 440px); width: auto; aspect-ratio: 400 / 500; max-width: 100%; }
 .device > svg.body { position: absolute; inset: 0; width: 100%; height: 100%; }
 .brand {
   position: absolute; top: 9.6%; left: 0; right: 0; text-align: center;
@@ -207,7 +210,7 @@ html[lang="ar"] .item .count { text-align: left; }
   background: #fff; color: #222; padding: 10px 18px; border-radius: 999px; font-size: 15px; z-index: 30;
   box-shadow: 0 6px 20px rgba(0,0,0,.4); max-width: calc(100% - 40px); text-align: center;
 }
-@media (max-height: 640px) { .tool { width: 52px; height: 52px; } .tool svg { width: 24px; height: 24px; } .action { padding: 14px 8px; } .device { width: min(72vw, 300px); } }
+@media (max-height: 640px) { .tool { width: 52px; height: 52px; } .tool svg { width: 24px; height: 24px; } .action { padding: 14px 8px; } .hadith .h-text { -webkit-line-clamp: 1; } .stage { gap: 8px; padding-block: 8px; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 </style>
 
@@ -224,6 +227,7 @@ html[lang="ar"] .item .count { text-align: left; }
   <div class="stage">
     <div class="bubble empty" id="bubble">Compteur libre</div>
     <button class="hadith" id="hadith" lang="ar" hidden></button>
+    <div class="device-wrap">
     <div class="device" id="device">
       <svg class="body" viewBox="0 0 400 500" aria-hidden="true">
         <defs>
@@ -242,6 +246,7 @@ html[lang="ar"] .item .count { text-align: left; }
         <span data-i18n="resetQ">Remettre à zéro ?</span>
         <div class="row"><button id="resetNo" data-i18n="no">Non</button><button class="yes" id="resetYes" data-i18n="yes">Oui</button></div>
       </div>
+    </div>
     </div>
     <div class="stats" id="stats"></div>
   </div>
