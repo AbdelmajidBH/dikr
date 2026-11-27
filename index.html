@@ -233,7 +233,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--lcd); outli
 <script>
 (() => {
   const KEY = "tasbih-state-v1";
-  const PRESETS = ["سبحان الله", "الحمد لله", "الله أكبر", "لا إله إلا الله", "أستغفر الله", "الصلاة على النبي", "سبحان الله وبحمده", "لا حول ولا قوة إلا بالله"];
+  const PRESETS = ["الصلاة على النبي", "اللهم صل وسلم على نبينا محمد", "سبحان الله", "الحمد لله", "الله أكبر", "لا إله إلا الله", "أستغفر الله", "سبحان الله وبحمده", "لا حول ولا قوة إلا بالله"];
+  const DEFAULT_ZIKIRS = [["الصلاة على النبي", 100], ["سبحان الله", 33], ["الحمد لله", 33], ["الله أكبر", 34], ["أستغفر الله", 100], ["لا إله إلا الله", 100]];
   const TARGETS = [0, 33, 34, 99, 100, 1000];
   const BACKLIGHTS = [["#00c853", "#04140a"], ["#29b6f6", "#03121c"], ["#ffb300", "#1c1200"], ["#e0e0e0", "#111"], ["#ff5c8a", "#1f0710"]];
   const $ = (id) => document.getElementById(id);
@@ -242,16 +243,26 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--lcd); outli
 
   function defaults() {
     const z = {}, order = [];
-    [["سبحان الله", 33], ["الحمد لله", 33], ["الله أكبر", 34]].forEach(([name, target]) => {
+    DEFAULT_ZIKIRS.forEach(([name, target]) => {
       const id = uid(); z[id] = { id, name, count: 0, total: 0, target, updatedAt: 0 }; order.push(id);
     });
     return { v: 1, updatedAt: 0, activeId: null, free: { count: 0, total: 0, target: 0 }, zikirs: z, order,
-      settings: { vibrate: true, sound: false, backlight: 0, keepAwake: true } };
+      settings: { vibrate: true, sound: false, backlight: 0, keepAwake: true }, presets: 2 };
   }
   function valid(s) { return s && s.v === 1 && s.free && s.zikirs && Array.isArray(s.order) && s.settings; }
 
   let state = defaults();
   try { const raw = localStorage.getItem(KEY); if (raw) { const s = JSON.parse(raw); if (valid(s)) state = s; } } catch (e) {}
+  // Une seule fois : ajoute les zikirs de base qui manquent (dont الصلاة على النبي) aux listes déjà créées.
+  if (state.presets !== 2) {
+    const names = new Set(Object.values(state.zikirs).map((z) => z.name));
+    DEFAULT_ZIKIRS.slice().reverse().forEach(([name, target]) => {
+      if (names.has(name)) return;
+      const id = uid(); state.zikirs[id] = { id, name, count: 0, total: 0, target, updatedAt: 0 }; state.order.unshift(id);
+    });
+    state.presets = 2;
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+  }
 
   /* ---------- persistence: this device + the user's account (db) ---------- */
   let remote = null, syncTimer = null, writing = Promise.resolve(), syncLabel = "Enregistré sur cet appareil";
@@ -436,11 +447,31 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--lcd); outli
     ]);
   });
 
+  // New zikr (from "Mes zikirs")
+  function newZikrSheet() {
+    let target = 33;
+    const input = el("input", { id: "nname", type: "text", placeholder: "Écris ton zikr ou choisis-en un", autocomplete: "off", dir: "auto" });
+    const chips = el("div", { class: "chips" }, PRESETS.map((p) => el("button", { class: "chip ar", onclick: () => { input.value = p; } }, p)));
+    openSheet("Nouveau zikr", [
+      el("div", { class: "field" }, el("label", { for: "nname" }, "Nom du zikr"), input),
+      chips,
+      el("div", { class: "field" }, el("span", { class: "label" }, "Objectif"), targetChips(target, (t) => { target = t; })),
+      el("button", { class: "primary", onclick: () => {
+        const name = input.value.trim();
+        if (!name) { input.focus(); toast("Donne un nom à ton zikr"); return; }
+        const id = uid();
+        state.zikirs[id] = { id, name, count: 0, total: 0, target, updatedAt: now() };
+        state.order.unshift(id); state.activeId = id;
+        persist(); render(); closeSheet(); toast("En cours : " + name);
+      } }, "Ajouter et commencer"),
+    ]);
+  }
+
   // List
   function showList() {
     const items = state.order.map((id) => state.zikirs[id]).filter(Boolean);
     const list = el("div", { class: "list" });
-    if (!items.length) list.append(el("div", { class: "empty-list" }, "Aucun zikr sauvegardé. Compte puis appuie sur « Sauvegarder »."));
+    if (!items.length) list.append(el("div", { class: "empty-list" }, "Aucun zikr pour l'instant. Appuie sur « + Ajouter un zikr »."));
     items.forEach((z) => {
       const active = z.id === state.activeId;
       const ops = el("div", { class: "ops" });
@@ -464,6 +495,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--lcd); outli
         el("div", { class: "name", dir: "auto" }, z.name), el("div", { class: "count" }, fmt(z.count)), el("div", { class: "meta" }, meta), ops));
     });
     openSheet("Mes zikirs", [
+      el("button", { class: "primary", onclick: newZikrSheet }, "+ Ajouter un zikr"),
       list,
       el("button", { class: "secondary", onclick: () => { state.activeId = null; persist(); render(); closeSheet(); toast("Compteur libre"); } },
         state.activeId ? "Passer au compteur libre" : "Compteur libre en cours (" + fmt(state.free.count) + ")"),
