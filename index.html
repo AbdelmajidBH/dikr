@@ -49,9 +49,9 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
 button:focus-visible, input:focus-visible { outline: 2px solid var(--lcd); outline-offset: 3px; }
 
 /* Toolbar */
-.toolbar { display: flex; justify-content: space-around; gap: 12px; }
+.toolbar { display: flex; justify-content: space-around; gap: 8px; }
 .tool {
-  width: 64px; height: 64px; border-radius: 50%; border: 0; background: var(--surface);
+  width: min(64px, 16vw); height: min(64px, 16vw); flex: none; border-radius: 50%; border: 0; background: var(--surface);
   display: grid; place-items: center; position: relative; transition: transform .1s, background .2s;
 }
 .tool:active { transform: scale(.93); }
@@ -208,10 +208,30 @@ html[lang="ar"] .item .count { text-align: left; }
 
 .toast {
   position: fixed; left: 50%; bottom: calc(110px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
-  background: #fff; color: #222; padding: 10px 18px; border-radius: 999px; font-size: 15px; z-index: 30;
+  background: #fff; color: #222; padding: 10px 18px; border-radius: 999px; font-size: 15px; z-index: 50;
   box-shadow: 0 6px 20px rgba(0,0,0,.4); max-width: calc(100% - 40px); text-align: center;
 }
 @media (max-height: 640px) { .tool { width: 52px; height: 52px; } .tool svg { width: 24px; height: 24px; } .action { padding: 14px 8px; } .hadith .h-text { -webkit-line-clamp: 1; } .stage { gap: 8px; padding-block: 8px; } }
+.device-wrap { cursor: pointer; touch-action: manipulation; -webkit-touch-callout: none; }
+.pocket {
+  position: fixed; inset: 0; z-index: 40; background: #000; color: #8a918d; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 16px; touch-action: none; user-select: none; -webkit-user-select: none;
+  padding: calc(16px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+}
+.pocket-name.ar { font-family: var(--arabic); font-size: 26px; }
+.pocket-name { font-size: 22px; text-align: center; overflow-wrap: anywhere; }
+.pocket-count { font-size: clamp(72px, 28vw, 160px); font-weight: 700; color: var(--lcd); font-variant-numeric: tabular-nums; line-height: 1; transition: transform .06s; }
+.pocket-count.bump { transform: scale(1.06); }
+.pocket-target { font-size: 18px; font-variant-numeric: tabular-nums; }
+.pocket-target:empty { display: none; }
+.pocket-hint { font-size: 15px; text-align: center; max-width: 30ch; }
+.pocket-exit {
+  position: absolute; top: calc(16px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%);
+  border: 1px solid #333; background: #111; color: #9aa09d; border-radius: 999px; padding: 10px 18px; font-size: 14px;
+  overflow: hidden; isolation: isolate;
+}
+.pocket-exit::before { content: ""; position: absolute; inset: 0; background: #2b2d2c; transform: scaleX(0); transform-origin: left; z-index: -1; }
+.pocket-exit.holding::before { transform: scaleX(1); transition: transform .9s linear; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 </style>
 
@@ -222,6 +242,7 @@ html[lang="ar"] .item .count { text-align: left; }
     <button class="tool" id="btnTarget" data-i18n-aria="target"><svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6.2 6.6.7-4.9 4.5 1.4 6.6L12 17.2l-5.9 3.3 1.4-6.6L2.5 9.4l6.6-.7z"/></svg></button>
     <button class="tool" id="btnVibrate" data-i18n-aria="vibration"><svg viewBox="0 0 24 24"><path d="M8 3h8a1.5 1.5 0 0 1 1.5 1.5v15A1.5 1.5 0 0 1 16 21H8a1.5 1.5 0 0 1-1.5-1.5v-15A1.5 1.5 0 0 1 8 3zm.5 2v14h7V5zM3 8h1.8v8H3zm16.2 0H21v8h-1.8zM0 10h1.5v4H0zm22.5 0H24v4h-1.5z"/></svg></button>
     <button class="tool" id="btnLight" data-i18n-aria="light"><svg viewBox="0 0 24 24"><path d="M12 1.5l3.1 3.1h4.3v4.3l3.1 3.1-3.1 3.1v4.3h-4.3L12 22.5l-3.1-3.1H4.6v-4.3L1.5 12l3.1-3.1V4.6h4.3zM12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"/></svg></button>
+    <button class="tool" id="btnPocket" data-i18n-aria="pocket"><svg viewBox="0 0 24 24"><path d="M12.5 2a1.5 1.5 0 0 1 1.5 1.5V11h.5V5a1.5 1.5 0 0 1 3 0v6h.5V7.5a1.5 1.5 0 0 1 3 0V15a7 7 0 0 1-7 7h-1.2a7 7 0 0 1-5.6-2.8l-4.4-5.9a1.5 1.5 0 0 1 2.3-1.9L6 13V4.5a1.5 1.5 0 0 1 3 0V11h.5V3.5A1.5 1.5 0 0 1 11 2z"/></svg></button>
     <button class="tool" id="btnSettings" data-i18n-aria="settings"><svg viewBox="0 0 24 24"><path d="M20.5 11H19V7a2 2 0 0 0-2-2h-4V3.5a2.5 2.5 0 0 0-5 0V5H4a2 2 0 0 0-2 2v3.8h1.5a2.7 2.7 0 0 1 0 5.4H2V20a2 2 0 0 0 2 2h3.8v-1.5a2.7 2.7 0 0 1 5.4 0V22H17a2 2 0 0 0 2-2v-4h1.5a2.5 2.5 0 0 0 0-5z"/></svg></button>
   </div>
 
@@ -258,6 +279,13 @@ html[lang="ar"] .item .count { text-align: left; }
 </div>
 
 <div class="backdrop" id="backdrop" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+<div class="pocket" id="pocket" hidden>
+  <button class="pocket-exit" id="pocketExit" data-i18n="pocketExit">Maintenir pour quitter</button>
+  <div class="pocket-name" id="pocketName" dir="auto"></div>
+  <div class="pocket-count" id="pocketCount">0</div>
+  <div class="pocket-target" id="pocketTarget"></div>
+  <div class="pocket-hint" data-i18n="pocketHint">Touche n'importe où sur l'écran pour compter</div>
+</div>
 <div class="toast" id="toast" hidden></div>
 
 <script>
@@ -301,7 +329,7 @@ html[lang="ar"] .item .count { text-align: left; }
   const I18N = {
     fr: {
       title: "Tasbih Compteur", brand: "TASBIH COMPTEUR", save: "Sauvegarder", list: "Mes zikirs", target: "Objectif", vibration: "Vibration",
-      light: "Couleur de l'écran", settings: "Réglages", countBtn: "Compter", reset: "Remettre à zéro", resetQ: "Remettre à zéro ?", no: "Non", yes: "Oui",
+      light: "Couleur de l'écran", settings: "Réglages", pocket: "Mode poche : tout l'écran compte", pocketExit: "Maintenir pour quitter", pocketHint: "Touche n'importe où sur l'écran pour compter", countBtn: "Compter", reset: "Remettre à zéro", resetQ: "Remettre à zéro ?", no: "Non", yes: "Oui",
       lcd: "Compteur : {n}", free: "Compteur libre", stats1: "Objectif {t} · {d} tour terminé", statsN: "Objectif {t} · {d} tours terminés", total: "Total {n}",
       reached: "Objectif atteint : {n}", resetDone: "Compteur remis à zéro", close: "Fermer", none: "Aucun", nameNeeded: "Donne un nom à ton zikr",
       saved: "Sauvegardé : {n}", saveZikrTitle: "Sauvegarder le zikr", saveCounterTitle: "Sauvegarder ce compteur", zikrName: "Nom du zikr", example: "ex.",
@@ -323,7 +351,7 @@ html[lang="ar"] .item .count { text-align: left; }
     },
     ar: {
       title: "عداد التسبيح", brand: "عداد التسبيح", save: "حفظ", list: "أذكاري", target: "الهدف", vibration: "الاهتزاز",
-      light: "لون الشاشة", settings: "الإعدادات", countBtn: "عُدّ", reset: "تصفير", resetQ: "تصفير العداد؟", no: "لا", yes: "نعم",
+      light: "لون الشاشة", settings: "الإعدادات", pocket: "وضع الجيب: الشاشة كلها للعدّ", pocketExit: "اضغط مطولًا للخروج", pocketHint: "المس أي مكان في الشاشة للعدّ", countBtn: "عُدّ", reset: "تصفير", resetQ: "تصفير العداد؟", no: "لا", yes: "نعم",
       lcd: "العداد: {n}", free: "عداد حر", stats1: "الهدف {t} · دورات مكتملة: {d}", statsN: "الهدف {t} · دورات مكتملة: {d}", total: "المجموع {n}",
       reached: "تم بلوغ الهدف: {n}", resetDone: "تم تصفير العداد", close: "إغلاق", none: "بدون", nameNeeded: "اكتب اسم الذكر",
       saved: "تم الحفظ: {n}", saveZikrTitle: "حفظ الذكر", saveCounterTitle: "حفظ هذا العداد", zikrName: "اسم الذكر", example: "مثال:",
@@ -480,6 +508,12 @@ html[lang="ar"] .item .count { text-align: left; }
   function render() {
     const c = cur(), z = state.activeId && state.zikirs[state.activeId];
     drawLcd(c.count);
+    if (!$("pocket").hidden) {
+      $("pocketCount").textContent = fmt(c.count);
+      $("pocketName").textContent = z ? z.name : t("free");
+      $("pocketName").classList.toggle("ar", !!z && isAr(z.name));
+      $("pocketTarget").textContent = c.target ? (c.count % c.target) + " / " + c.target : "";
+    }
     const [bg, ink] = BACKLIGHTS[state.settings.backlight % BACKLIGHTS.length];
     document.documentElement.style.setProperty("--lcd", bg); document.documentElement.style.setProperty("--lcd-ink", ink);
     $("lcdTarget").textContent = c.target ? "/" + c.target : "";
@@ -508,13 +542,46 @@ html[lang="ar"] .item .count { text-align: left; }
     } else { vibrate(vib().tap); click(false); }
     render(); persist(); keepAwake();
   }
-  const bc = $("btnCount");
-  bc.addEventListener("pointerdown", (e) => { if (e.button > 0) return; e.preventDefault(); bc.classList.add("down"); count(); });
-  ["pointerup", "pointercancel", "pointerleave"].forEach((t) => bc.addEventListener(t, () => bc.classList.remove("down")));
+  const bc = $("btnCount"), zone = document.querySelector(".device-wrap");
+  // Toute la zone du boîtier compte (sauf le petit bouton de remise à zéro et sa confirmation).
+  zone.addEventListener("pointerdown", (e) => {
+    if (e.button > 0 || e.target.closest("#btnReset, #confirmReset")) return;
+    e.preventDefault(); if (!$("confirmReset").hidden) { $("confirmReset").hidden = true; }
+    bc.classList.add("down"); count();
+  });
+  ["pointerup", "pointercancel", "pointerleave"].forEach((t) => zone.addEventListener(t, () => bc.classList.remove("down")));
+  zone.addEventListener("contextmenu", (e) => e.preventDefault());
+
+  /* ---------- mode poche : tout l'écran est une zone de clic ---------- */
+  const pocket = $("pocket"), pexit = $("pocketExit");
+  function openPocket() {
+    pocket.hidden = false; closeSheet(); $("confirmReset").hidden = true; render(); keepAwake();
+    try { document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => {}); } catch (e) {}
+  }
+  function closePocket() {
+    pocket.hidden = true; render();
+    try { document.fullscreenElement && document.exitFullscreen().catch(() => {}); } catch (e) {}
+  }
+  $("btnPocket").addEventListener("click", openPocket);
+  pocket.addEventListener("pointerdown", (e) => {
+    if (e.button > 0 || e.target.closest("#pocketExit")) return;
+    e.preventDefault(); count();
+    const pc = $("pocketCount"); pc.classList.remove("bump"); void pc.offsetWidth; pc.classList.add("bump");
+  });
+  pocket.addEventListener("contextmenu", (e) => e.preventDefault());
+  let holdTimer = null;
+  const stopHold = () => { clearTimeout(holdTimer); holdTimer = null; pexit.classList.remove("holding"); };
+  pexit.addEventListener("pointerdown", (e) => {
+    e.preventDefault(); pexit.classList.add("holding");
+    holdTimer = setTimeout(() => { stopHold(); vibrate(vib().soft); closePocket(); }, 900);
+  });
+  ["pointerup", "pointercancel", "pointerleave"].forEach((t) => pexit.addEventListener(t, stopHold));
+  pexit.addEventListener("click", (e) => { if (e.detail === 0) closePocket(); });
   bc.addEventListener("click", (e) => { if (e.detail === 0) count(); });
   bc.addEventListener("contextmenu", (e) => e.preventDefault());
   document.addEventListener("keydown", (e) => {
     if (!$("backdrop").hidden || e.repeat) return;
+    if (!pocket.hidden && e.key === "Escape") { closePocket(); return; }
     if (e.target !== document.body) return;
     if (e.key === " " || e.key === "Enter" || e.key === "ArrowUp") { e.preventDefault(); count(); }
   });
